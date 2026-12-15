@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+package-lock.json
+docs
+.tools
+/.local/
+/.claude/tmp/
+apps/control-plane/internal/bidsource/testdata
+apps/control-plane/internal/cloudagent/qiyaoengine/desktop/

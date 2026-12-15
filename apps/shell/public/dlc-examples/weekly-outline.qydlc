@@ -1,0 +1,38 @@
+{
+  "format": "qiyao.dlc/1",
+  "manifest": {
+    "schemaVersion": 1,
+    "id": "qiyao-demo.weekly-outline",
+    "version": "0.1.0",
+    "name": "周报提纲",
+    "description": "按本周进展、风险和下周计划搭一份周报草稿。",
+    "publisher": "qiyao-demo",
+    "license": "AGPL-3.0-only",
+    "compatibility": {
+      "minQiyaoVersion": "0.20.2",
+      "sdkMajor": 1,
+      "requiredCapabilities": [],
+      "optionalCapabilities": []
+    },
+    "entrypoints": [
+      "weekly-outline"
+    ],
+    "content": [
+      {
+        "id": "weekly-outline",
+        "kind": "workflow",
+        "path": "workflows/weekly-outline.json"
+      }
+    ],
+    "dependencies": [],
+    "permissions": [],
+    "dataVersion": 1
+  },
+  "files": [
+    {
+      "path": "workflows/weekly-outline.json",
+      "sha256": "fe26d47e530b1f9f7c8b02a6fd9d3f8c2dcf31410f64dfbac50726388138aff3",
+      "data": "ewogICJmb3JtYXQiOiAicWl5YW8ud29ya2Zsb3ciLAogICJ2ZXJzaW9uIjogMSwKICAid29ya2Zsb3ciOiB7CiAgICAibmFtZSI6ICLlkajmiqXmj5DnurIiLAogICAgImRlc2NyaXB0aW9uIjogIuaMieacrOWRqOi/m+WxleOAgemjjumZqeWSjOS4i+WRqOiuoeWIkuaQreS4gOS7veWRqOaKpeiNieeov+OAgiIsCiAgICAiZmxvd01vZGUiOiAiY2hhdCIsCiAgICAiZ3JhcGgiOiB7CiAgICAgICJub2RlcyI6IFsKICAgICAgICB7CiAgICAgICAgICAiaWQiOiAic3RhcnQiLAogICAgICAgICAgInBvc2l0aW9uIjogewogICAgICAgICAgICAieCI6IDQwLAogICAgICAgICAgICAieSI6IDgwCiAgICAgICAgICB9LAogICAgICAgICAgImRhdGEiOiB7CiAgICAgICAgICAgICJ0eXBlIjogInN0YXJ0IiwKICAgICAgICAgICAgInRpdGxlIjogIuacrOWRqOW3peS9nOiusOW9lSIsCiAgICAgICAgICAgICJ2YXJpYWJsZXMiOiBbXQogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImlkIjogImFuc3dlciIsCiAgICAgICAgICAicG9zaXRpb24iOiB7CiAgICAgICAgICAgICJ4IjogMzUwLAogICAgICAgICAgICAieSI6IDgwCiAgICAgICAgICB9LAogICAgICAgICAgImRhdGEiOiB7CiAgICAgICAgICAgICJ0eXBlIjogImFuc3dlciIsCiAgICAgICAgICAgICJ0aXRsZSI6ICLlkajmiqXmj5DnurIiLAogICAgICAgICAgICAiYW5zd2VyIjogIiMg5ZGo5oql5o+Q57qyXG5cbiMjIOacrOWRqOi/m+WxlVxuXG4tIFxuXG4jIyDpo47pmankuI7kvp3otZZcblxuLSBcblxuIyMg5LiL5ZGo6K6h5YiSXG5cbi0gXG5cbiMjIOWOn+Wni+iusOW9lVxuXG57eyNzdGFydC50ZXh0I319IgogICAgICAgICAgfQogICAgICAgIH0KICAgICAgXSwKICAgICAgImVkZ2VzIjogWwogICAgICAgIHsKICAgICAgICAgICJzb3VyY2UiOiAic3RhcnQiLAogICAgICAgICAgInNvdXJjZUhhbmRsZSI6ICJzb3VyY2UiLAogICAgICAgICAgInRhcmdldCI6ICJhbnN3ZXIiCiAgICAgICAgfQogICAgICBdCiAgICB9CiAgfQp9Cg=="
+    }
+  ]
+}

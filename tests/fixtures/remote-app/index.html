@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>远程演示（跨来源）</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        font:
+          14px/1.6 system-ui,
+          sans-serif;
+        background: #101827;
+        color: #e6edf8;
+      }
+      button {
+        margin-right: 8px;
+        padding: 6px 12px;
+        border: 1px solid #35507a;
+        border-radius: 6px;
+        background: #16233a;
+        color: #e6edf8;
+        font: inherit;
+        cursor: pointer;
+      }
+      pre {
+        padding: 10px;
+        border-radius: 6px;
+        background: rgba(0, 0, 0, 0.3);
+        white-space: pre-wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>远程演示（跨来源）</h1>
+    <p id="state">等待宿主握手…</p>
+    <p id="permissions">—</p>
+    <button id="notify" disabled>发送通知</button>
+    <button id="probe" disabled>尝试读取父页面</button>
+    <pre id="log">（暂无）</pre>
+    <script>
+      const state = document.querySelector('#state');
+      const permissions = document.querySelector('#permissions');
+      const log = document.querySelector('#log');
+      const notify = document.querySelector('#notify');
+      const probe = document.querySelector('#probe');
+      let nonce = null;
+      let pending = new Map();
+
+      function writeLog(line) {
+        log.textContent = log.textContent === '（暂无）' ? line : `${log.textContent}\n${line}`;
+      }
+
+      function request(method, params) {
+        return new Promise((resolve, reject) => {
+          if (!nonce) return reject(new Error('尚未完成握手'));
+          const id = crypto.randomUUID();
+          pending.set(id, { resolve, reject });
+          window.parent.postMessage({ type: 'deos.request', nonce, id, method, params }, '*');
+          setTimeout(() => {
+            if (pending.delete(id)) reject(new Error('请求超时'));
+          }, 5000);
+        });
+      }
+
+      window.addEventListener('message', (event) => {
+        if (event.source !== window.parent || !event.data || typeof event.data !== 'object') return;
+        const message = event.data;
+        if (message.type === 'deos.handshake') {
+          nonce = message.nonce;
+          state.textContent = '已连接宿主';
+          permissions.textContent = `授权：${message.permissions.join('、') || '无'}`;
+          notify.disabled = !message.permissions.includes('host.notify');
+          probe.disabled = false;
+          window.parent.postMessage({ type: 'deos.ready', nonce }, '*');
+          return;
+        }
+        if (message.type === 'deos.response' && message.nonce === nonce) {
+          const entry = pending.get(message.id);
+          if (!entry) return;
+          pending.delete(message.id);
+          if (message.ok) entry.resolve(message.result);
+          else entry.reject(new Error(message.error || '请求失败'));
+        }
+      });
+
+      notify.addEventListener('click', async () => {
+        try {
+          await request('host.notify', {
+            title: '远程演示',
+            body: '来自跨来源沙箱应用的通知。',
+          });
+          writeLog('通知已发送');
+        } catch (error) {
+          writeLog(`通知失败：${error.message}`);
+        }
+      });
+
+      probe.addEventListener('click', () => {
+        try {
+          window.parent.document.body;
+          writeLog('父页面 DOM：可以访问（异常）');
+        } catch (error) {
+          writeLog(`父页面 DOM：已阻止（${error.name}）`);
+        }
+        try {
+          window.parent.localStorage.getItem('deos.session.v1');
+          writeLog('父页面存储：可以访问（异常）');
+        } catch (error) {
+          writeLog(`父页面存储：已阻止（${error.name}）`);
+        }
+      });
+    </script>
+  </body>
+</html>

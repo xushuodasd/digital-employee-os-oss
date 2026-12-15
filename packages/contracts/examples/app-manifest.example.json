@@ -1,0 +1,48 @@
+{
+  "manifestVersion": 1,
+  "id": "bid-radar",
+  "name": "标讯雷达",
+  "version": "1.0.0",
+  "type": "native",
+  "category": "sales",
+  "icon": "https://cdn.example.com/icons/bid-radar.svg",
+  "entry": "apps/bid-radar",
+  "distribution": "builtin",
+  "minCoreVersion": "0.26.0",
+  "permissions": ["bid.read", "bid.export"],
+  "window": {
+    "width": 1200,
+    "height": 800,
+    "singleton": true
+  },
+  "aiActions": [
+    {
+      "id": "bid.search",
+      "description": "按条件搜索标讯",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "keyword": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          }
+        },
+        "required": ["keyword"]
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array"
+          }
+        }
+      },
+      "riskLevel": "L0",
+      "approvalRequired": false
+    }
+  ],
+  "widgets": ["bid-today-count"],
+  "commands": ["bid.search"]
+}

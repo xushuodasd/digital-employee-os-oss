@@ -1,0 +1,41 @@
+.personal-app-delete {
+  width: min(420px, calc(100vw - 32px));
+  padding: 22px;
+  border: 1px solid var(--fluent-border-strong);
+  border-radius: var(--fluent-radius-md);
+  color: var(--fluent-text-primary);
+  background: var(--fluent-bg-primary);
+  box-shadow: var(--fluent-shadow-xl);
+}
+
+.personal-app-delete::backdrop {
+  background: rgb(8 15 25 / 48%);
+}
+
+.personal-app-delete h2 {
+  margin: 0 0 16px;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.personal-app-delete p {
+  margin: 8px 0;
+  line-height: 1.55;
+  font-size: 14px;
+}
+
+.personal-app-delete footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.personal-app-delete .personal-app-delete__confirm {
+  color: white;
+  background: #a62e3b;
+}
+
+.personal-app-delete [role='alert'] {
+  color: var(--og-rose);
+}

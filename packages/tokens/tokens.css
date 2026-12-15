@@ -1,0 +1,144 @@
+/* Hallmark · v2.0.0 · shape: app screen · theme: custom · genre: modern-minimal · idea: ice-lit chrome and silver reading surfaces · modes: light+dark · built: Hallmark */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 · the shared palette must retain clear readings and focus on both paper and the night scene. */
+
+:root {
+  color-scheme: light;
+
+  --qiyao-scene: #040b1b;
+  --qiyao-scene-raised: #0c1628;
+  --qiyao-scene-hover: #142238;
+  --qiyao-on-scene: #f4f8ff;
+  --qiyao-scene-muted: #bac9dd;
+  --qiyao-scene-border: #465b76;
+  --qiyao-control-border-on-scene: #7a8da8;
+  --qiyao-frost: #e4eeff;
+  --qiyao-on-frost: #102039;
+  --qiyao-focus-on-scene: #9ec5ff;
+  --qiyao-sky-on-scene: #a5d1ff;
+  --qiyao-violet-on-scene: #d3c4ff;
+
+  --qiyao-page: #f3f6fb;
+  --qiyao-surface: #fff;
+  --qiyao-surface-subtle: #e9eff7;
+  --qiyao-text: #13233b;
+  --qiyao-text-muted: #4b607b;
+  --qiyao-border: #c8d5e6;
+  --qiyao-control-border: #7185a2;
+  --qiyao-action: #244a75;
+  --qiyao-action-hover: #173757;
+  --qiyao-on-action: var(--qiyao-surface);
+  --qiyao-focus: #3d6cab;
+
+  --qiyao-success: #216b3b;
+  --qiyao-warning: #954500;
+  --qiyao-danger: #a82c36;
+  --qiyao-success-on-scene: #78d9a1;
+  --qiyao-warning-on-scene: #ffc784;
+  --qiyao-danger-on-scene: #ff9aa4;
+
+  --qiyao-font-ui: 'Segoe UI', 'Microsoft YaHei UI', 'PingFang SC', system-ui, sans-serif;
+  --qiyao-font-reading: 'Cascadia Mono', Consolas, ui-monospace, monospace;
+  --qiyao-radius-control: 8px;
+  --qiyao-radius-surface: 12px;
+  --qiyao-target-size: 44px;
+  --qiyao-duration-control: 140ms;
+  --qiyao-duration-enter: 220ms;
+  --qiyao-ease-out: cubic-bezier(0.2, 0.65, 0.3, 1);
+
+  --bg-desktop: var(--qiyao-page);
+  --surface-window: var(--qiyao-surface);
+  --surface-raised: var(--qiyao-surface);
+  --surface-sunken: var(--qiyao-surface-subtle);
+  --surface-hover: var(--qiyao-surface-subtle);
+
+  --border-subtle: var(--qiyao-border);
+  --border-strong: var(--qiyao-control-border);
+
+  --text-primary: var(--qiyao-text);
+  --text-secondary: var(--qiyao-text-muted);
+  --text-tertiary: var(--qiyao-text-muted);
+
+  --brand: var(--qiyao-action);
+  --brand-hover: var(--qiyao-action-hover);
+  --brand-soft: var(--qiyao-frost);
+  --brand-text: var(--qiyao-action);
+  --brand-on: var(--qiyao-on-action);
+  --focus-ring: var(--qiyao-focus);
+
+  --success: var(--qiyao-success);
+  --warning: var(--qiyao-warning);
+  --danger: var(--qiyao-danger);
+  --info: var(--qiyao-action);
+
+  --radius-sm: var(--qiyao-radius-control);
+  --radius-md: 10px;
+  --radius-lg: var(--qiyao-radius-surface);
+  --radius-xl: 18px;
+  --radius-full: 999px;
+
+  --spacer-4: 4px;
+  --spacer-8: 8px;
+  --spacer-12: 12px;
+  --spacer-16: 16px;
+  --spacer-20: 20px;
+  --spacer-24: 24px;
+  --spacer-32: 32px;
+  --spacer-40: 40px;
+
+  --font-sans: var(--qiyao-font-ui);
+  --font-mono: var(--qiyao-font-reading);
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-strong: 600;
+
+  --text-caption: 12px/18px;
+  --text-body: 14px/22px;
+  --text-title-sm: 16px/24px;
+  --text-title: 20px/28px;
+  --text-display: 28px/36px;
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 4%), 0 4px 14px rgb(0 0 0 / 5%);
+  --shadow-2: 0 2px 6px rgb(0 0 0 / 5%), 0 14px 34px rgb(0 0 0 / 10%);
+  --shadow-3: 0 1px 1px rgb(0 0 0 / 3%), 0 18px 50px rgb(0 0 0 / 16%);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg-desktop: var(--qiyao-scene);
+  --surface-window: var(--qiyao-scene-raised);
+  --surface-raised: var(--qiyao-scene-hover);
+  --surface-sunken: var(--qiyao-scene);
+  --surface-hover: var(--qiyao-scene-hover);
+
+  --border-subtle: var(--qiyao-scene-border);
+  --border-strong: var(--qiyao-control-border-on-scene);
+
+  --text-primary: var(--qiyao-on-scene);
+  --text-secondary: var(--qiyao-scene-muted);
+  --text-tertiary: var(--qiyao-scene-muted);
+
+  --brand: var(--qiyao-frost);
+  --brand-hover: var(--qiyao-on-scene);
+  --brand-soft: var(--qiyao-scene-hover);
+  --brand-text: var(--qiyao-focus-on-scene);
+  --brand-on: var(--qiyao-on-frost);
+  --focus-ring: var(--qiyao-focus-on-scene);
+
+  --success: var(--qiyao-success-on-scene);
+  --warning: var(--qiyao-warning-on-scene);
+  --danger: var(--qiyao-danger-on-scene);
+  --info: var(--qiyao-focus-on-scene);
+
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 30%), 0 4px 14px rgb(0 0 0 / 24%);
+  --shadow-2: 0 2px 6px rgb(0 0 0 / 34%), 0 14px 34px rgb(0 0 0 / 40%);
+  --shadow-3: 0 1px 1px rgb(0 0 0 / 30%), 0 18px 50px rgb(0 0 0 / 55%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --qiyao-duration-control: 0ms;
+    --qiyao-duration-enter: 0ms;
+  }
+}

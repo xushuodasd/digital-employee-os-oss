@@ -1,0 +1,45 @@
+{
+  "id": "bid-to-report",
+  "version": "1.0.0",
+  "name": "标讯到周报",
+  "trigger": {
+    "type": "cron",
+    "config": {
+      "expression": "0 18 * * 5"
+    }
+  },
+  "steps": [
+    {
+      "id": "collect",
+      "type": "tool",
+      "action": "bid.search",
+      "input": {
+        "keyword": "AI"
+      },
+      "next": "summarize"
+    },
+    {
+      "id": "summarize",
+      "type": "llm",
+      "action": "report.generate",
+      "next": "approve"
+    },
+    {
+      "id": "approve",
+      "type": "approval",
+      "next": "publish"
+    },
+    {
+      "id": "publish",
+      "type": "tool",
+      "action": "email.send"
+    }
+  ],
+  "approvals": [
+    {
+      "stepId": "approve",
+      "roles": ["manager"]
+    }
+  ],
+  "errorPolicy": "retry"
+}

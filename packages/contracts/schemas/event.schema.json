@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://deos.local/schemas/event.schema.json",
+  "title": "EventEnvelope",
+  "description": "跨应用事件总线的最小信封。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "source", "tenantId", "timestamp"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$"
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tenantId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "traceId": {
+      "type": "string"
+    },
+    "data": {
+      "type": "object"
+    }
+  }
+}

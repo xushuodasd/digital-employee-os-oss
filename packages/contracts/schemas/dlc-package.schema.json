@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://deos.local/schemas/dlc-package.schema.json",
+  "title": "Qiyao DLC Package",
+  "description": "七曜套件包 v1（.qydlc）。包内保存清单、内容文件和 SHA-256；文件集合必须与清单声明的非工具内容完全一致。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "manifest", "files"],
+  "properties": {
+    "format": {
+      "const": "qiyao.dlc/1"
+    },
+    "manifest": {
+      "$ref": "https://deos.local/schemas/dlc-manifest.schema.json"
+    },
+    "files": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "sha256", "data"],
+        "properties": {
+          "path": {
+            "$ref": "https://deos.local/schemas/dlc-manifest.schema.json#/definitions/path"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "data": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+            "description": "文件内容的 base64 编码。"
+          }
+        }
+      }
+    }
+  }
+}

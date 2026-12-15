@@ -1,0 +1,132 @@
+openapi: 3.0.3
+info:
+  title: DEOS Daily Brief Runner API
+  version: 1.0.0
+  description: |
+    控制面通过此内部接口执行一次每日简报。主题是筛选词，镜像、网络和新闻源由部署配置决定。
+    运行器默认并发上限为 6。每个任务容器默认限 128 MiB 内存、0.15 CPU、64 个 PID，
+    使用只读根文件系统和最多 16 MiB 的临时内存盘。新闻源默认使用 HTTPS，不跟随重定向。
+servers:
+  - url: http://localhost:8094
+security:
+  - briefRunnerToken: []
+
+paths:
+  /healthz:
+    get:
+      operationId: dailyBriefRunnerHealth
+      summary: 检查运行器是否存活
+      security: []
+      responses:
+        '204':
+          description: 运行器 HTTP 进程存活
+
+  /internal/v1/daily-briefs/run:
+    post:
+      operationId: runDailyBriefContainer
+      summary: 执行一次每日简报并流式返回进度
+      description: 请求正文最多 4096 字节。运行器为每次请求分配最多 45 秒。调用方断开连接后，运行器取消任务并尝试回收容器。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DailyBriefRunInput'
+      responses:
+        '200':
+          description: |
+            UTF-8 NDJSON 响应。每行含一条事件，单行最长 64 KiB。正常顺序为 fetching、composing、done。
+            如遇失败，failed 作为最终事件。用终态事件判断执行结果。
+          content:
+            application/x-ndjson:
+              schema:
+                type: string
+              x-ndjson-item-schema:
+                $ref: '#/components/schemas/DailyBriefRunEvent'
+        '400':
+          description: 正文超限、格式无效或字段不符合要求
+          content:
+            text/plain:
+              schema:
+                type: string
+        '401':
+          description: 缺少或提供了无效的运行器令牌
+          content:
+            text/plain:
+              schema:
+                type: string
+        '503':
+          description: 运行器已达到并发上限，调用方可稍后重试
+          headers:
+            Retry-After:
+              description: 建议的等待秒数
+              schema:
+                type: integer
+                example: 2
+          content:
+            text/plain:
+              schema:
+                type: string
+
+components:
+  securitySchemes:
+    briefRunnerToken:
+      type: apiKey
+      in: header
+      name: X-Deos-Brief-Token
+      description: 与 DEOS_BRIEF_RUNNER_TOKEN 匹配的控制面服务令牌
+  schemas:
+    DailyBriefRunInput:
+      type: object
+      additionalProperties: false
+      required: [runId, topic]
+      properties:
+        runId:
+          type: string
+          pattern: '^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$'
+        topic:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: 去掉首尾空白后的主题。不能包含控制字符。
+
+    DailyBriefRunEvent:
+      oneOf:
+        - $ref: '#/components/schemas/DailyBriefProgress'
+        - $ref: '#/components/schemas/DailyBriefResult'
+        - $ref: '#/components/schemas/DailyBriefFailure'
+
+    DailyBriefProgress:
+      type: object
+      required: [stage]
+      properties:
+        stage:
+          type: string
+          enum: [fetching, composing]
+
+    DailyBriefResult:
+      type: object
+      required: [stage, title, markdown]
+      properties:
+        stage:
+          type: string
+          enum: [done]
+        title:
+          type: string
+          minLength: 1
+        markdown:
+          type: string
+          minLength: 1
+          description: 包含来源链接的简报正文
+
+    DailyBriefFailure:
+      type: object
+      required: [stage, error]
+      properties:
+        stage:
+          type: string
+          enum: [failed]
+        error:
+          type: string
+          minLength: 1
+          description: 面向用户的失败说明

@@ -1,0 +1,68 @@
+.deos-button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacer-8);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  padding: var(--spacer-8) var(--spacer-12);
+  font: var(--weight-medium) var(--text-body) var(--font-sans);
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.deos-button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.deos-button--primary {
+  background: var(--brand);
+  color: var(--brand-on);
+}
+
+.deos-button--primary:hover {
+  background: var(--brand-hover);
+}
+
+.deos-button--ghost {
+  background: transparent;
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.deos-button--ghost:hover {
+  background: var(--surface-hover);
+}
+
+.deos-card {
+  box-sizing: border-box;
+  width: min(560px, 100%);
+  background: var(--surface-window);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-1);
+  padding: var(--spacer-24);
+}
+
+.deos-card__header h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font: var(--weight-strong) var(--text-title-sm) var(--font-sans);
+}
+
+.deos-card__header p {
+  margin: var(--spacer-4) 0 0;
+  color: var(--text-secondary);
+  font: var(--weight-regular) var(--text-body) var(--font-sans);
+}
+
+.deos-card__body {
+  margin-top: var(--spacer-16);
+  color: var(--text-primary);
+  font: var(--weight-regular) var(--text-body) var(--font-sans);
+}

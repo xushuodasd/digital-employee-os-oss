@@ -1,0 +1,114 @@
+.portal-console--profile {
+  --account-content: 51rem;
+}
+
+.account-profile-identity,
+.account-profile-details {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--qiyao-radius-control);
+  background: var(--surface-window);
+}
+
+.account-profile-identity {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+}
+
+.account-profile-avatar {
+  display: grid;
+  flex: 0 0 44px;
+  min-height: 44px;
+  place-items: center;
+  border: 1px solid var(--account-accent-border);
+  border-radius: var(--qiyao-radius-control);
+  background: var(--brand-soft);
+  color: var(--brand-text);
+}
+
+.account-profile-info {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.account-profile-info .account-profile-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.account-profile-email {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 9px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.account-profile-email dt,
+.account-profile-details dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+}
+
+.account-profile-email dd,
+.account-profile-details dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.account-profile-details {
+  margin: 0;
+}
+
+.account-profile-details > div {
+  display: grid;
+  min-height: 53px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-content: center;
+  gap: 12px;
+  padding: 12px 20px;
+}
+
+.account-profile-details > div + div {
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.account-profile-details svg {
+  flex-shrink: 0;
+  color: var(--brand-text);
+}
+
+.account-profile-details dd {
+  text-align: end;
+  font-weight: 500;
+}
+
+.account-profile-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-block-start: 4px;
+}
+
+@media (max-width: 480px) {
+  .account-profile-identity,
+  .account-profile-details > div {
+    padding-inline: 14px;
+  }
+
+  .account-profile-details > div {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+  }
+}

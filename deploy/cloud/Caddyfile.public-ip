@@ -1,0 +1,13 @@
+{
+	# Clients dialing an IP can omit SNI. Select the public IP certificate through NAT.
+	default_sni {$DEOS_SITE}
+}
+
+https://{$DEOS_SITE} {
+	tls {
+		issuer acme https://acme-v02.api.letsencrypt.org/directory {
+			profile shortlived
+		}
+	}
+	import routes.caddy
+}

@@ -1,0 +1,3 @@
+{$DEOS_SITE} {
+	import routes.caddy
+}

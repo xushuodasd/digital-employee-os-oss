@@ -1,0 +1,496 @@
+/*
+ * Declarative personal-app surface for the Qiyao console.
+ *
+ * Everything here is platform chrome around plain text nodes. The renderer
+ * accepts no HTML, remote assets or URLs, so the stylesheet only needs quiet
+ * Qiyao surfaces, one accent, and readable form/list density.
+ */
+
+.personal-records {
+  --pr-canvas: var(--surface-window, #fff);
+  --pr-raised: var(--surface-raised, #fff);
+  --pr-sunken: var(--surface-sunken, #e9eff7);
+  --pr-text: var(--text-primary, #13233b);
+  --pr-muted: var(--text-secondary, #4b607b);
+  --pr-faint: var(--text-tertiary, #4b607b);
+  --pr-border: var(--border-subtle, #c8d5e6);
+  --pr-border-strong: var(--border-strong, #7185a2);
+  --pr-accent: var(--brand, #244a75);
+  --pr-accent-soft: var(--brand-soft, #e4eeff);
+  --pr-danger: var(--danger, #a82c36);
+  --pr-focus: var(--focus-ring, #3d6cab);
+  --pr-radius: var(--radius-lg, 12px);
+  --pr-control-radius: var(--radius-sm, 8px);
+  --pr-shadow: var(--shadow-1, 0 1px 2px rgb(0 0 0 / 4%), 0 4px 14px rgb(0 0 0 / 5%));
+  container-type: inline-size;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  background: var(--pr-canvas);
+  color: var(--pr-text);
+  font-family: var(--font-sans, 'Segoe UI', 'Microsoft YaHei UI', sans-serif);
+  scrollbar-width: thin;
+}
+
+.personal-records__inner {
+  box-sizing: border-box;
+  display: flex;
+  width: min(100%, 960px);
+  min-height: 100%;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0 auto;
+  padding: 24px clamp(16px, 3vw, 32px) 32px;
+}
+
+.personal-records :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--pr-focus);
+  outline-offset: 2px;
+}
+
+/* ============ Heading ============ */
+
+.personal-records__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.personal-records__heading {
+  min-width: 0;
+}
+
+.personal-records__heading h2 {
+  margin: 0;
+  color: var(--pr-text);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.personal-records__heading p {
+  margin: 4px 0 0;
+  color: var(--pr-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.personal-records__header > .deos-button {
+  flex: none;
+}
+
+/* ============ Notices ============ */
+
+.personal-records__notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--pr-border);
+  border-radius: var(--pr-control-radius);
+  background: var(--pr-accent-soft);
+  color: var(--pr-text);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.personal-records__notice[data-tone='error'] {
+  border-color: var(--pr-danger);
+  background: transparent;
+  color: var(--pr-danger);
+}
+
+.personal-records__notice[data-tone='conflict'] {
+  border-color: var(--pr-danger);
+  background: var(--pr-raised);
+  color: var(--pr-text);
+}
+
+.personal-records__notice > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.personal-records__notice .deos-button {
+  min-height: 28px;
+  flex: none;
+  padding: 3px 9px;
+  font-size: 12px;
+}
+
+/* ============ Form ============ */
+
+.personal-records__editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--pr-border-strong);
+  border-radius: var(--pr-radius);
+  background: var(--pr-raised);
+  box-shadow: var(--pr-shadow);
+}
+
+.personal-records__editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.personal-records__editor-head h3 {
+  margin: 0;
+  color: var(--pr-text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.personal-records__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 14px 16px;
+}
+
+.personal-records__field {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 6px;
+  color: var(--pr-text);
+  font-size: 13px;
+}
+
+.personal-records__field[data-type='multiline'] {
+  grid-column: 1 / -1;
+}
+
+.personal-records__field > label {
+  color: var(--pr-text);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.personal-records__required {
+  color: var(--pr-danger);
+}
+
+.personal-records__field :is(input:not([type='checkbox']), select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 1px solid var(--pr-border-strong);
+  border-radius: var(--pr-control-radius);
+  background: var(--pr-canvas);
+  color: var(--pr-text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.personal-records__field textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.personal-records__field :is(input, select, textarea)[aria-invalid='true'] {
+  border-color: var(--pr-danger);
+}
+
+.personal-records__field :is(input, select, textarea):disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.personal-records__field :is(input, textarea)::placeholder {
+  color: var(--pr-faint);
+}
+
+.personal-records__checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--pr-text);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.personal-records__checkbox input {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin: 1px 0 0;
+  accent-color: var(--pr-accent);
+}
+
+.personal-records__checkbox > span {
+  min-width: 0;
+}
+
+.personal-records__field-error {
+  margin: 0;
+  color: var(--pr-danger);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.personal-records__editor-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.personal-records__editor-actions .deos-button {
+  min-width: 88px;
+}
+
+/* ============ List ============ */
+
+.personal-records__list {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.personal-records__list-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.personal-records__list-head h3 {
+  margin: 0;
+  color: var(--pr-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.personal-records__list-head span {
+  color: var(--pr-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.personal-records__state,
+.personal-records__empty {
+  display: flex;
+  min-height: 180px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px 20px;
+  border: 1px dashed var(--pr-border-strong);
+  border-radius: var(--pr-radius);
+  background: var(--pr-raised);
+  color: var(--pr-muted);
+  text-align: center;
+}
+
+.personal-records__state strong,
+.personal-records__empty strong {
+  color: var(--pr-text);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.personal-records__state p,
+.personal-records__empty p {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--pr-muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.personal-records__state[data-tone='error'],
+.personal-records__state[data-tone='error'] strong {
+  color: var(--pr-danger);
+}
+
+.personal-records__state .deos-button,
+.personal-records__empty .deos-button {
+  margin-top: 4px;
+}
+
+.personal-records__records {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.personal-records__record {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--pr-border);
+  border-radius: var(--pr-radius);
+  background: var(--pr-raised);
+  transition: border-color var(--qiyao-duration-control, 140ms) var(--qiyao-ease-out, ease);
+}
+
+.personal-records__record:hover {
+  border-color: var(--pr-border-strong);
+}
+
+.personal-records__record-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr));
+  gap: 8px 20px;
+  margin: 0;
+}
+
+.personal-records__record-field {
+  min-width: 0;
+}
+
+.personal-records__record-field[data-type='multiline'] {
+  grid-column: 1 / -1;
+}
+
+.personal-records__record-field dt {
+  margin: 0 0 2px;
+  color: var(--pr-muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.personal-records__record-field dd {
+  margin: 0;
+  color: var(--pr-text);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.personal-records__record-field dd[data-empty='true'] {
+  color: var(--pr-faint);
+}
+
+.personal-records__record-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--pr-border);
+}
+
+.personal-records .personal-records__row-button {
+  min-height: 28px;
+  padding: 3px 9px;
+  border-color: transparent;
+  color: var(--pr-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.personal-records .personal-records__row-button:hover:not(:disabled) {
+  border-color: var(--pr-border);
+  background: var(--pr-sunken);
+  color: var(--pr-text);
+}
+
+.personal-records .personal-records__row-button--danger {
+  color: var(--pr-danger);
+}
+
+.personal-records .personal-records__row-button--danger:hover:not(:disabled) {
+  border-color: var(--pr-danger);
+  background: transparent;
+  color: var(--pr-danger);
+}
+
+/* ============ Delete confirmation ============ */
+
+.personal-records__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--pr-danger);
+  border-radius: var(--pr-control-radius);
+  background: var(--pr-canvas);
+}
+
+.personal-records__confirm p {
+  margin: 0;
+  color: var(--pr-text);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.personal-records__confirm-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.personal-records .personal-records__danger-button {
+  border-color: var(--pr-danger);
+  color: var(--pr-danger);
+}
+
+.personal-records .personal-records__danger-button:hover:not(:disabled) {
+  border-color: var(--pr-danger);
+  background: transparent;
+  color: var(--pr-danger);
+}
+
+/* ============ Narrow windows ============ */
+
+@container (max-width: 560px) {
+  .personal-records__inner {
+    padding: 18px 12px 24px;
+  }
+
+  .personal-records__header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .personal-records__header > .deos-button {
+    align-self: flex-start;
+  }
+
+  .personal-records__field[data-type='multiline'],
+  .personal-records__record-field[data-type='multiline'] {
+    grid-column: auto;
+  }
+
+  .personal-records__notice {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .personal-records__record {
+    transition: none;
+  }
+
+  .personal-records .spin {
+    animation: none;
+  }
+}

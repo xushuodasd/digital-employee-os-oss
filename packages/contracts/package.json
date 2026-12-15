@@ -1,0 +1,10 @@
+{
+  "name": "@deos/contracts",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "version": "0.0.0",
+  "description": "OpenAPI and JSON Schema contracts for Digital Employee OS",
+  "scripts": {
+    "validate": "node ../../scripts/validate-contracts.mjs"
+  }
+}

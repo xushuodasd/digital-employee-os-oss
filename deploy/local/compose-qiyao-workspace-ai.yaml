@@ -1,0 +1,38 @@
+# Workspace AI access overlay. Layer last (after compose-qiyao-programs.yaml)
+# and only when AI access is wanted (`npm run compose:ai`). The project-local
+# `ai` network gives the API and the node deterministic addresses so
+# AI_PROXY_ADDR/AI_PROXY_URL and the node's PROGRAM_AI_EGRESS share one literal
+# IPv4 endpoint (the backend network is external and cannot carry ipam).
+services:
+  api:
+    environment:
+      DEOS_LOCAL_WORKSPACE_AI: '1'
+      DEOS_LOCAL_AI_PROXY_HOST: 172.31.240.10
+      AI_DEFAULT_MODEL: ${AI_DEFAULT_MODEL:-}
+    networks:
+      ai:
+        ipv4_address: 172.31.240.10
+      backend:
+        # Keep the pre-existing default gateway; the node's explicit egress
+        # uplink reaches the proxy instead.
+        gw_priority: 100
+  dialog-worker:
+    environment:
+      DEOS_LOCAL_WORKSPACE_AI: '1'
+      DEOS_LOCAL_AI_PROXY_HOST: 172.31.240.10
+      AI_DEFAULT_MODEL: ${AI_DEFAULT_MODEL:-}
+  node:
+    environment:
+      DEOS_LOCAL_WORKSPACE_AI: '1'
+      DEOS_LOCAL_AI_PROXY_HOST: 172.31.240.10
+    networks:
+      ai:
+        ipv4_address: 172.31.240.11
+      backend:
+        gw_priority: 100
+
+networks:
+  ai:
+    ipam:
+      config:
+        - subnet: 172.31.240.0/24

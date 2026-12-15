@@ -1,0 +1,877 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+source_dir=/opt/deos/source
+state_dir=/var/lib/deos-deploy
+cloud_env=/etc/deos/cloud.env
+deploy_env=/etc/deos/deploy.env
+deploy_key=/etc/deos/github_ed25519
+known_hosts=/etc/deos/github_known_hosts
+registry_config=/etc/deos/registry
+production_ref=refs/heads/deploy/production
+accepted_ref=refs/deos/accepted
+deployed_sha_file=$state_dir/last-successful-sha
+rollback_hold=$state_dir/rollback-hold
+release_history=$state_dir/release-history
+
+die() {
+  printf 'deos-deploy: %s\n' "$1" >&2
+  exit 1
+}
+
+[[ $EUID == 0 ]] || die "start the root-owned deos-deploy systemd unit"
+
+usage='usage: deos-deploy [compose COMMAND [ARGS...]] | deos-deploy rollback SHA | deos-deploy resume | deos-deploy workspace-node install [--node-id ID] [--bind ADDR] [--force] [--apply]'
+mode=deploy
+rollback_target=
+workspace_node_id=
+workspace_node_bind=
+workspace_node_force=
+workspace_node_apply=
+if (( $# > 0 )); then
+  case $1 in
+    compose)
+      (( $# > 1 )) || die "$usage"
+      mode=compose
+      shift
+      ;;
+    rollback)
+      (( $# == 2 )) || die "$usage"
+      mode=rollback
+      rollback_target=$2
+      shift 2
+      ;;
+    resume)
+      (( $# == 1 )) || die "$usage"
+      mode=resume
+      ;;
+    workspace-node)
+      (( $# >= 2 )) || die "$usage"
+      [[ $2 == install ]] || die "$usage"
+      mode=workspace-node
+      shift 2
+      while (( $# > 0 )); do
+        case $1 in
+          --node-id)
+            (( $# >= 2 )) || die "$usage"
+            [[ $2 != --* ]] || die "$usage"
+            workspace_node_id=$2
+            shift 2
+            ;;
+          --bind)
+            (( $# >= 2 )) || die "$usage"
+            [[ $2 != --* ]] || die "$usage"
+            workspace_node_bind=$2
+            shift 2
+            ;;
+          --force)
+            workspace_node_force=1
+            shift
+            ;;
+          --apply)
+            workspace_node_apply=1
+            shift
+            ;;
+          *)
+            die "$usage"
+            ;;
+        esac
+      done
+      ;;
+    *)
+      die "$usage"
+      ;;
+  esac
+fi
+
+install -d -m 0700 "$state_dir"
+exec 9>"$state_dir/deploy.lock"
+flock -n 9 || die "another deployment is running"
+
+# Resume only moves local state, so it stays usable while a rollout is paused
+# even if remote configuration or credentials are currently broken.
+if [[ $mode == resume ]]; then
+  [[ ${DEOS_DEPLOY_RESUME_CONFIRM:-} == yes ]] ||
+    die "set DEOS_DEPLOY_RESUME_CONFIRM=yes to re-enable normal deployments"
+  [[ -e $rollback_hold || -L $rollback_hold ]] || die "no rollback hold is recorded"
+  rm -f -- "$rollback_hold"
+  printf 'deos-deploy: removed %s; normal deployments resume\n' "$rollback_hold"
+  exit 0
+fi
+
+# Validate the explicit confirmation against the caller's environment before
+# sourcing deploy.env, so the value cannot come from that configuration file.
+if [[ $mode == rollback ]]; then
+  [[ $rollback_target =~ ^[0-9a-f]{40}$ ]] ||
+    die "rollback target must be a full 40-hex commit SHA"
+  [[ ${DEOS_DEPLOY_ROLLBACK_CONFIRM:-} == "$rollback_target" ]] ||
+    die "set DEOS_DEPLOY_ROLLBACK_CONFIRM=$rollback_target to confirm the rollback"
+fi
+
+if [[ $mode != deploy ]]; then
+  [[ -f $deploy_env && ! -L $deploy_env && $(stat -c '%u:%a' -- "$deploy_env") == 0:600 ]] ||
+    die "$deploy_env must be a root-owned file with mode 0600"
+  # The operator shell does not receive the systemd unit's EnvironmentFile.
+  source "$deploy_env"
+fi
+
+# A rollback pauses the timer until an operator explicitly resumes. Fail closed
+# before fetching or changing anything so the timer cannot silently re-apply a
+# newer release behind the operator's back.
+if [[ $mode == deploy && ( -e $rollback_hold || -L $rollback_hold ) ]]; then
+  die "$rollback_hold is present; a rollback paused scheduled deployments. Review the host, then run 'DEOS_DEPLOY_RESUME_CONFIRM=yes deos-deploy resume'"
+fi
+
+[[ ${DEOS_GITHUB_REPOSITORY:-} =~ ^[a-zA-Z0-9][a-zA-Z0-9-]*/[a-zA-Z0-9_][a-zA-Z0-9_.-]*$ ]] ||
+  die "set DEOS_GITHUB_REPOSITORY to owner/repository in /etc/deos/deploy.env"
+endpoint=${DEOS_GITHUB_SSH_ENDPOINT:-ssh.github.com:443}
+case "$endpoint" in
+  ssh.github.com:443|github.com:22) ;;
+  *) die "DEOS_GITHUB_SSH_ENDPOINT must be ssh.github.com:443 or github.com:22" ;;
+esac
+[[ ${DEOS_DEPLOY_HEALTH_URL:-} == https://*/readyz ]] ||
+  die "set DEOS_DEPLOY_HEALTH_URL to the HTTPS /readyz endpoint"
+case ${DEOS_DIALOG_WORKER_ENABLED:-0} in
+  0|1) ;;
+  *) die "DEOS_DIALOG_WORKER_ENABLED must be 0 or 1" ;;
+esac
+
+[[ -d $registry_config && ! -L $registry_config && $(stat -c '%u:%a' -- "$registry_config") == 0:700 ]] ||
+  die "$registry_config must be a root-owned directory with mode 0700"
+for file in "$cloud_env" "$deploy_key" "$known_hosts" "$registry_config/config.json"; do
+  [[ -f $file && ! -L $file && $(stat -c '%u:%a' -- "$file") == 0:600 ]] ||
+    die "$file must be a root-owned file with mode 0600"
+done
+
+export DOCKER_CONFIG=$registry_config
+export DEOS_GATEWAY_CONFIG=/etc/deos/gateway.json
+export DEOS_CATALOG_DIR=/var/lib/deos/catalog
+[[ -f $DEOS_GATEWAY_CONFIG && -f $DEOS_CATALOG_DIR/catalog.json ]] ||
+  die "install the gateway config and initialize the package catalog before deployment"
+[[ -d $source_dir/.git && ! -L $source_dir && ! -L $source_dir/.git ]] ||
+  die "bootstrap the GitHub production checkout at /opt/deos/source"
+
+curl_options=(--disable --silent --show-error --fail --proto '=https' --max-time 8)
+if [[ -n ${DEOS_DEPLOY_PROBE_CONNECT_TO:-} ]]; then
+  curl_options+=(--noproxy '*' --connect-to "$DEOS_DEPLOY_PROBE_CONNECT_TO")
+fi
+if [[ -n ${DEOS_DEPLOY_CA_FILE:-} ]]; then
+  [[ -r $DEOS_DEPLOY_CA_FILE ]] || die "the deployment probe CA file is unreadable"
+  curl_options+=(--cacert "$DEOS_DEPLOY_CA_FILE")
+fi
+
+probe() {
+  local response
+  response=$(curl "${curl_options[@]}" --write-out '\n%{http_code}' -- "$DEOS_DEPLOY_HEALTH_URL") || return 1
+  [[ ${response##*$'\n'} == 200 && $response =~ \"status\"[[:space:]]*:[[:space:]]*\"ready\" ]]
+}
+
+set_release_images() {
+  local candidate=$1 approval=$2 release_images
+  [[ $("${repo[@]}" cat-file -t "$approval") == tag ]] ||
+    die "approval tag for $candidate must be annotated"
+  if ! release_images=$("${repo[@]}" cat-file tag "$approval" | python3 -c '
+import json, re, sys
+
+def unique_object(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate key")
+    return result
+
+sha, repository = sys.argv[1:]
+header, separator, message = sys.stdin.read().partition("\n\n")
+if not separator or header.splitlines()[:3] != [f"object {sha}", "type commit", f"tag deos-release/{sha}"]:
+    sys.exit(1)
+try:
+    manifest = json.loads(message, object_pairs_hook=unique_object)
+except ValueError:
+    sys.exit(1)
+if not isinstance(manifest, dict) or set(manifest) != {"schema", "source_sha", "platform", "images"}:
+    sys.exit(1)
+if type(manifest["schema"]) is not int or manifest["schema"] != 1 or manifest["source_sha"] != sha or manifest["platform"] != "linux/amd64":
+    sys.exit(1)
+images = manifest["images"]
+packages = ("postgres", "services", "web")
+optional = ("workspace",)
+if not isinstance(images, dict) or set(images) not in (set(packages), set(packages) | set(optional)):
+    sys.exit(1)
+for package in packages + tuple(p for p in optional if p in images):
+    image = images[package]
+    name = "services" if package == "workspace" else package
+    prefix = f"ghcr.io/{repository.lower()}/{name}@sha256:"
+    if not isinstance(image, str) or not re.fullmatch(re.escape(prefix) + r"[0-9a-f]{64}", image):
+        sys.exit(1)
+    print(image)
+' "$candidate" "$DEOS_GITHUB_REPOSITORY"); then
+    die "approval tag or release manifest is invalid for $candidate"
+  fi
+  mapfile -t images <<<"$release_images"
+  export DEOS_RELEASE_POSTGRES_IMAGE=${images[0]}
+  export DEOS_RELEASE_SERVICES_IMAGE=${images[1]}
+  export DEOS_RELEASE_WEB_IMAGE=${images[2]}
+  export DEOS_RELEASE_WORKSPACE_IMAGE=${images[3]:-}
+}
+
+validate_compose() {
+  set +e
+  "${compose[@]}" config --format json | python3 -c '
+import json, os, sys
+
+enabled = sys.argv[1] == "1"
+worker = "cloud-agent-worker"
+approved = {"postgres": os.environ["DEOS_RELEASE_POSTGRES_IMAGE"], "web": os.environ["DEOS_RELEASE_WEB_IMAGE"]}
+approved.update(dict.fromkeys(("migrate", "control-plane", "ai-gateway", "qiyao-worker"), os.environ["DEOS_RELEASE_SERVICES_IMAGE"]))
+# The dialog worker is an optional profile service. The rendered service set
+# must match the operator switch exactly: enabled includes its approved worker,
+# disabled omits it. Failing closed here prevents an enabled deployment from
+# silently rendering without a worker because of a stale overlay or profile.
+allowed = dict(approved, **({worker: os.environ["DEOS_RELEASE_SERVICES_IMAGE"]} if enabled else {}))
+try:
+    services = json.load(sys.stdin)["services"]
+except (ValueError, KeyError, TypeError):
+    sys.exit(1)
+if not isinstance(services, dict) or set(services) != set(allowed) or any(
+    not isinstance(service, dict) or "build" in service
+    or service.get("image") != allowed[name] or service.get("pull_policy") != "never"
+    for name, service in services.items()
+):
+    sys.exit(1)
+
+def flag(environment, name):
+    return str(environment.get(name, "false")).strip().lower() in ("true", "1")
+
+control = services["control-plane"].get("environment") or {}
+dialog = flag(control, "DEOS_CLOUD_AGENT_DIALOG_ENABLED")
+legacy = flag(control, "DEOS_CLOUD_AGENT_ENABLED")
+# The control-plane switch and the Compose profile must agree. Enabling the
+# worker profile without a control-plane dialog switch would leave turns
+# queued forever; opting the profile out while the control plane still accepts
+# dialog turns would leave them without a consumer. The legacy
+# DEOS_CLOUD_AGENT_ENABLED switch stays compatible and may front an external
+# worker, so it permits a dialog-enabled control plane without this profile.
+if not enabled:
+    if dialog and not legacy:
+        sys.exit(1)
+    sys.exit(0)
+
+worker_environment = services[worker].get("environment") or {}
+mode = str(worker_environment.get("DEOS_CLOUD_AGENT_MODE", "dialog")).strip()
+# The approved stock image ships without a container runtime or runtime socket,
+# so this profile can serve only the dialog worker. Both mode stays on the
+# existing separately managed private node-host worker.
+if mode == "both":
+    sys.exit(3)
+if mode != "dialog":
+    sys.exit(1)
+if not (dialog or legacy):
+    sys.exit(1)
+' "${DEOS_DIALOG_WORKER_ENABLED:-0}"
+  local compose_status=${PIPESTATUS[0]} status=${PIPESTATUS[1]}
+  set -e
+  (( compose_status == 0 )) || status=1
+  if (( status == 0 )); then
+    return 0
+  fi
+  if [[ $status == 3 ]]; then
+    die "DEOS_DIALOG_WORKER_MODE=both cannot run in the approved stock production profile; run both mode only on the existing separately managed private node-host worker with the stock profile disabled"
+  fi
+  die "production Compose must contain exactly the approved services for DEOS_DIALOG_WORKER_ENABLED=${DEOS_DIALOG_WORKER_ENABLED:-0} (cloud-agent-worker only when enabled), with no build or automatic pull; the control-plane DEOS_CLOUD_AGENT_DIALOG_ENABLED (or legacy DEOS_CLOUD_AGENT_ENABLED) must match the worker switch, and the approved stock profile supports only DEOS_DIALOG_WORKER_MODE=dialog"
+}
+
+select_compose() {
+  local files=$1
+  compose=(docker compose --project-name deos-cloud --project-directory "$source_dir/deploy/cloud"
+    --env-file "$cloud_env" -f "$files/compose.yaml")
+  if [[ ${DEOS_DIALOG_WORKER_ENABLED:-0} == 1 ]]; then
+    compose+=(--profile xunxing-dialog)
+  fi
+  compose+=(-f "$files/compose.production.yaml")
+}
+
+# select_dialog_compose targets the optional worker by project and service name.
+# It renders only the base Compose file and always activates the profile, so the
+# deployer can inspect or stop the worker even when the operator has opted out.
+select_dialog_compose() {
+  local files=$1
+  dialog_compose=(docker compose --project-name deos-cloud --project-directory "$source_dir/deploy/cloud"
+    --env-file "$cloud_env" --profile xunxing-dialog -f "$files/compose.yaml")
+}
+
+# dialog_worker_state prints "<status> <health>" for the single worker
+# container. Missing, duplicated, or unreadable containers are not healthy.
+dialog_worker_state() {
+  local files=$1 ids
+  select_dialog_compose "$files"
+  ids=$("${dialog_compose[@]}" ps --all --quiet cloud-agent-worker 2>/dev/null) || return 1
+  [[ -n $ids && $(printf '%s\n' "$ids" | wc -l) -eq 1 ]] || return 1
+  docker inspect --type container \
+    --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$ids"
+}
+
+dialog_worker_healthy() {
+  [[ $(dialog_worker_state "$1") == 'running healthy' ]]
+}
+
+# stop_dialog_worker stops only the named service. It deliberately avoids
+# --remove-orphans and any project-wide pruning so unrelated containers survive
+# an opt-out or rollback.
+stop_dialog_worker() {
+  local files=$1 ids
+  select_dialog_compose "$files"
+  ids=$("${dialog_compose[@]}" ps --all --quiet cloud-agent-worker 2>/dev/null) || return 0
+  [[ -n $ids ]] || return 0
+  "${dialog_compose[@]}" stop cloud-agent-worker
+}
+
+# write_rollback_hold atomically records "<sha> <timestamp>" before a rollback
+# changes the checkout. Its presence makes the default deploy fail closed.
+write_rollback_hold() {
+  local sha=$1 tmp
+  tmp=$(mktemp "$state_dir/rollback-hold.XXXXXX")
+  printf '%s %s\n' "$sha" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$tmp"
+  mv -fT -- "$tmp" "$rollback_hold"
+}
+
+# record_release_history appends one audit line per successful deploy or
+# rollback. The deploy lock serializes writers and umask 077 keeps it private.
+record_release_history() {
+  local sha=$1
+  if [[ -e $release_history || -L $release_history ]]; then
+    [[ -f $release_history && ! -L $release_history ]] ||
+      die "$release_history must be a regular file"
+  else
+    install -m 0600 /dev/null "$release_history"
+  fi
+  chmod 0600 -- "$release_history"
+  printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$sha" >>"$release_history"
+}
+
+# read_dotenv prints the last value assigned to one key without sourcing the
+# file, so a configuration file can be read without executing its contents. One
+# surrounding quote pair is removed, matching how Compose reads the same file.
+read_dotenv() {
+  local value
+  value=$(sed -n "s/^$2=//p" "$1" | tail -n 1)
+  value=${value%$'\r'}
+  case $value in
+    \'*\'|\"*\")
+      value=${value:1:${#value}-2}
+      ;;
+  esac
+  printf '%s' "$value"
+}
+
+# normalize_bind accepts only a literal unicast IPv4/IPv6 address with a
+# valid port and prints it in URL form. Hostnames, wildcard/unspecified
+# addresses (0.0.0.0, ::), loopback, link-local, and multicast addresses are
+# refused so the node never listens on a non-routable or every interface.
+normalize_bind() {
+  python3 - "$1" <<'PY'
+import ipaddress, sys
+
+value = sys.argv[1]
+host, separator, port = value.rpartition(':')
+if not separator or not port.isdigit():
+    sys.exit(1)
+port = int(port)
+if not 1 <= port <= 65535:
+    sys.exit(1)
+if host.startswith('[') and host.endswith(']'):
+    host = host[1:-1]
+try:
+    address = ipaddress.ip_address(host)
+except ValueError:
+    sys.exit(1)
+if (address.is_unspecified or address.is_loopback
+        or address.is_link_local or address.is_multicast):
+    sys.exit(1)
+print(f'[{host}]:{port}' if address.version == 6 else f'{host}:{port}')
+PY
+}
+
+# write_atomic replaces a file with stdin only after the complete temporary
+# copy is present and chmod succeeds, so a failure never leaves a half file.
+# pending_temp stays global so the EXIT trap can remove an interrupted write.
+pending_temp=
+write_atomic() {
+  local target=$1 mode=$2 directory
+  directory=$(dirname -- "$target")
+  pending_temp=$(mktemp "$directory/.$(basename -- "$target").XXXXXX")
+  if ! { cat >"$pending_temp" && chmod "$mode" -- "$pending_temp" && mv -fT -- "$pending_temp" "$target"; }; then
+    rm -f -- "$pending_temp"
+    pending_temp=
+    return 1
+  fi
+  pending_temp=
+}
+
+# cleanup_workspace_node removes the extraction container and staging area even
+# when the install fails part way through.
+cleanup_workspace_node() {
+  if [[ -n ${runtime_container:-} ]]; then
+    docker rm -f -- "$runtime_container" >/dev/null 2>&1 || true
+  fi
+  if [[ -n ${staging:-} ]]; then
+    rm -rf -- "$staging"
+  fi
+  if [[ -n ${cloud_tmp:-} ]]; then
+    rm -f -- "$cloud_tmp"
+  fi
+  if [[ -n ${pending_temp:-} ]]; then
+    rm -f -- "$pending_temp"
+  fi
+}
+
+export GIT_TERMINAL_PROMPT=0
+export GIT_SSH_COMMAND="ssh -F /dev/null -i $deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes -o UpdateHostKeys=no -o UserKnownHostsFile=$known_hosts -o GlobalKnownHostsFile=/dev/null -o HostKeyAlgorithms=ssh-ed25519"
+repo=(git -C "$source_dir")
+remote="ssh://git@$endpoint/$DEOS_GITHUB_REPOSITORY.git"
+
+# resolve_approved_release pins the recorded successful release and its local
+# approval tag without contacting GitHub. compose mode and workspace-node
+# install share it so both act on exactly the same approved images.
+resolve_approved_release() {
+  [[ -f $deployed_sha_file ]] || die "no successful production release is recorded"
+  candidate=$(<"$deployed_sha_file")
+  [[ $candidate =~ ^[0-9a-f]{40}$ && $("${repo[@]}" rev-parse 'HEAD^{commit}') == "$candidate" ]] ||
+    die "the checkout does not match the last successful release"
+  approval=$("${repo[@]}" rev-parse --verify --quiet "refs/tags/deos-release/$candidate") ||
+    die "no verified approval tag exists for the last successful release"
+  set_release_images "$candidate" "$approval"
+}
+
+changes=$("${repo[@]}" status --porcelain=v1 --untracked-files=all --ignored=matching)
+[[ -z $changes ]] || die "checkout contains local changes or files; move host configuration outside it"
+
+if [[ $mode == compose ]]; then
+  resolve_approved_release
+  select_compose "$source_dir/deploy/cloud"
+  validate_compose
+  exec "${compose[@]}" "$@"
+fi
+
+if [[ $mode == workspace-node ]]; then
+  resolve_approved_release
+  workspace_image=$DEOS_RELEASE_WORKSPACE_IMAGE
+  [[ -n $workspace_image ]] ||
+    die "the approved release has no workspace image; publish a release that includes one"
+
+  # Resolve the node token boundary before touching Docker. cloud.env may split
+  # the node-agent token out of the shared internal token; the node-agent prefers
+  # NODE_AGENT_TOKEN, so writing only INTERNAL_API_TOKEN would pass /readyz while
+  # every authenticated call from the control plane later fails.
+  internal_token=$(read_dotenv "$cloud_env" DEOS_INTERNAL_TOKEN)
+  [[ -n $internal_token ]] || die "$cloud_env must define DEOS_INTERNAL_TOKEN for the node agent"
+  case $internal_token in
+    *[\"\']*|*"\\"*|*[[:space:]]*)
+      die "$cloud_env has an unsupported DEOS_INTERNAL_TOKEN value; quotes, backslashes, and whitespace are refused"
+      ;;
+  esac
+  node_agent_token=$(read_dotenv "$cloud_env" NODE_AGENT_TOKEN)
+  if [[ -n $node_agent_token ]]; then
+    case $node_agent_token in
+      *[\"\']*|*"\\"*|*[[:space:]]*)
+        die "$cloud_env has an unsupported NODE_AGENT_TOKEN value; quotes, backslashes, and whitespace are refused"
+        ;;
+    esac
+  fi
+  split_tokens=
+  case $(read_dotenv "$cloud_env" DEOS_REQUIRE_SPLIT_INTERNAL_TOKENS) in
+    1|t|T|TRUE|true|True) split_tokens=1 ;;
+  esac
+  [[ -z $split_tokens || -n $node_agent_token ]] ||
+    die "$cloud_env sets DEOS_REQUIRE_SPLIT_INTERNAL_TOKENS but has no NODE_AGENT_TOKEN for the node agent"
+
+  node_env_file=/etc/deos/node-agent.env
+  node_unit_file=/etc/systemd/system/deos-node-agent.service
+  bind=$workspace_node_bind
+  node_id=$workspace_node_id
+  write_env=1
+  write_unit=1
+  # Rerunning install must not rewrite an approved node configuration. Read the
+  # existing environment before inspecting Docker so a kept bind and node ID are
+  # never replaced by derived values.
+  if [[ -e $node_env_file || -L $node_env_file ]]; then
+    [[ -f $node_env_file && ! -L $node_env_file ]] ||
+      die "$node_env_file must be a regular file"
+    if [[ -z $workspace_node_force ]]; then
+      write_env=0
+      existing_bind=$(read_dotenv "$node_env_file" NODE_AGENT_HTTP_ADDR)
+      existing_id=$(read_dotenv "$node_env_file" NODE_ID)
+      [[ -z $existing_bind ]] || bind=$existing_bind
+      [[ -z $existing_id ]] || node_id=$existing_id
+      # Compare the token the node will actually authenticate with against the
+      # one cloud.env gives the control plane and worker. Never print either.
+      node_token=$(read_dotenv "$node_env_file" NODE_AGENT_TOKEN)
+      [[ -n $node_token ]] || node_token=$(read_dotenv "$node_env_file" INTERNAL_API_TOKEN)
+      expected_token=$node_agent_token
+      [[ -n $expected_token ]] || expected_token=$internal_token
+      [[ $node_token == "$expected_token" ]] ||
+        die "$node_env_file uses a different node-agent token than $cloud_env; synchronize the token or rerun with --force"
+    fi
+  fi
+  if [[ -e $node_unit_file || -L $node_unit_file ]]; then
+    [[ -f $node_unit_file && ! -L $node_unit_file ]] ||
+      die "$node_unit_file must be a regular file"
+    [[ -n $workspace_node_force ]] || write_unit=0
+  fi
+
+  runtime_container=
+  staging=
+  cloud_tmp=
+  pending_temp=
+  trap cleanup_workspace_node EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  trap 'exit 129' HUP
+  runtime_container=deos-workspace-runtime-$$
+  staging=$(mktemp -d "$state_dir/workspace-node.XXXXXX")
+
+  # The runtime ships inside the approved services image, so install never
+  # needs to build the node from source.
+  docker create --name "$runtime_container" "$DEOS_RELEASE_SERVICES_IMAGE" /bin/true >/dev/null ||
+    die "cannot create a container from $DEOS_RELEASE_SERVICES_IMAGE to extract the workspace runtime"
+  docker cp "$runtime_container:/usr/local/lib/deos/workspace-runtime/nerdctl" "$staging/nerdctl" ||
+    die "cannot extract nerdctl from $DEOS_RELEASE_SERVICES_IMAGE"
+  docker cp "$runtime_container:/usr/local/lib/deos/workspace-runtime/node-agent" "$staging/node-agent" ||
+    die "cannot extract the node-agent from $DEOS_RELEASE_SERVICES_IMAGE"
+  docker cp "$runtime_container:/usr/local/lib/deos/workspace-runtime/cni/." "$staging/cni" ||
+    die "cannot extract the CNI plugins from $DEOS_RELEASE_SERVICES_IMAGE"
+
+  install -d -m 0700 /etc/deos /var/lib/deos/node /var/lib/deos/workspaces
+  install -d -m 0755 /usr/local/bin /opt/cni/bin /etc/cni/net.d /etc/systemd/system
+  install -m 0755 "$staging/nerdctl" /usr/local/bin/nerdctl
+  install -m 0755 "$staging/node-agent" /usr/local/bin/deos-node-agent
+  # The archive mixes plugin binaries with LICENSE/README files and may carry
+  # subdirectories; install only the regular plugin files.
+  plugin_count=0
+  for plugin in "$staging/cni"/*; do
+    [[ -f $plugin && ! -L $plugin ]] || continue
+    case $(basename -- "$plugin") in
+      LICENSE|LICENSE.*|README|README.*) continue ;;
+    esac
+    install -m 0755 -- "$plugin" /opt/cni/bin/
+    plugin_count=$((plugin_count + 1))
+  done
+  (( plugin_count > 0 )) || die "the services image contains no CNI plugins"
+
+  # Import the workspace image under the exact tag the control plane names;
+  # a digest-only image would otherwise load without a usable name.
+  docker pull --platform linux/amd64 "$workspace_image" ||
+    die "cannot pull the approved workspace image $workspace_image"
+  docker tag "$workspace_image" deos/linux-workspace:local ||
+    die "cannot tag the approved workspace image as deos/linux-workspace:local"
+  docker save -o "$staging/workspace.tar" deos/linux-workspace:local ||
+    die "cannot export the approved workspace image"
+  nerdctl --address /run/containerd/containerd.sock --namespace default load -i "$staging/workspace.tar" ||
+    die "cannot import the workspace image into containerd"
+  nerdctl --address /run/containerd/containerd.sock --namespace default image inspect deos/linux-workspace:local >/dev/null ||
+    die "the workspace image is not available in containerd as deos/linux-workspace:local"
+
+  if [[ -z $bind ]]; then
+    gateway=$(docker network inspect deos-cloud_backend --format '{{range .IPAM.Config}}{{.Gateway}}{{end}}') ||
+      die "cannot inspect the deos-cloud_backend network for the node bind address"
+    [[ -n $gateway ]] || die "the deos-cloud_backend network has no gateway; pass --bind"
+    bind=$gateway:8083
+  fi
+  [[ -n $node_id ]] || node_id=$(hostname -s) || die "cannot determine the node ID; pass --node-id"
+  bind=$(normalize_bind "$bind") ||
+    die "the node bind address must be a literal unicast IPv4/IPv6 host and a valid port"
+  [[ $node_id =~ ^[A-Za-z0-9._-]+$ ]] ||
+    die "the node ID must use only letters, digits, dot, underscore, or dash"
+
+  if (( write_env )); then
+    env_lines=(
+      "NODE_AGENT_HTTP_ADDR=$bind"
+      "NODE_ID=$node_id"
+      "NODE_RUNTIME_BACKEND=nerdctl"
+      "NODE_VOLUME_ROOT=/var/lib/deos/workspaces"
+      "NODE_AGENT_STATE_DIR=/var/lib/deos/node"
+      "INTERNAL_API_TOKEN=$internal_token"
+    )
+    # The node-agent prefers NODE_AGENT_TOKEN. Carry the split boundary through
+    # so the node authenticates with the same token the control plane sends.
+    [[ -z $node_agent_token ]] || env_lines+=("NODE_AGENT_TOKEN=$node_agent_token")
+    [[ -z $split_tokens ]] || env_lines+=("DEOS_REQUIRE_SPLIT_INTERNAL_TOKENS=1")
+    env_contents=$(printf '%s\n' "${env_lines[@]}")
+    write_atomic "$node_env_file" 0600 <<<"$env_contents" ||
+      die "cannot write $node_env_file"
+  fi
+  if (( write_unit )); then
+    unit_contents=$(printf '%s\n' \
+      '[Unit]' \
+      'Description=Digital Employee OS workspace node' \
+      'After=network-online.target containerd.service' \
+      'Wants=network-online.target' \
+      'Requires=containerd.service' \
+      'RequiresMountsFor=/var/lib/deos/node /var/lib/deos/workspaces' \
+      '' \
+      '[Service]' \
+      'EnvironmentFile=/etc/deos/node-agent.env' \
+      'ExecStart=/usr/local/bin/deos-node-agent' \
+      'Restart=on-failure' \
+      'RestartSec=3' \
+      '' \
+      '[Install]' \
+      'WantedBy=multi-user.target')
+    write_atomic "$node_unit_file" 0644 <<<"$unit_contents" ||
+      die "cannot write $node_unit_file"
+  fi
+
+  systemctl daemon-reload || die "cannot reload systemd"
+  systemctl enable deos-node-agent || die "cannot enable deos-node-agent"
+  # restart, unlike 'enable --now' on an active unit, replaces a running agent
+  # with the binary and environment just installed.
+  systemctl restart deos-node-agent || die "cannot restart deos-node-agent"
+  ready=0
+  for ((attempt = 1; attempt <= 12; attempt++)); do
+    if curl -fsS --noproxy '*' --max-time 5 "http://$bind/readyz" >/dev/null; then
+      ready=1
+      break
+    fi
+    sleep 5
+  done
+  (( ready )) ||
+    die "the workspace node at http://$bind is not ready; run 'systemctl status deos-node-agent' on the node"
+
+  printf 'deos-deploy: workspace node %s listens on http://%s\n' "$node_id" "$bind"
+  printf 'deos-deploy: imported workspace image %s as deos/linux-workspace:local\n' "${workspace_image##*@}"
+  if (( workspace_node_apply )); then
+    backup=${cloud_env}.bak.$(date -u +%Y%m%dT%H%M%SZ)
+    ( umask 077; set -o noclobber; cat -- "$cloud_env" >"$backup" ) ||
+      die "cannot back up $cloud_env to $backup"
+    chmod 0600 -- "$backup" || die "cannot secure $backup"
+    cloud_tmp=$(mktemp "$(dirname -- "$cloud_env")/.cloud.env.XXXXXX")
+    if ! python3 - "$cloud_env" "$cloud_tmp" \
+        "NODE_AGENT_URL=http://$bind" \
+        "WORKSPACE_NODE_ID=$node_id" \
+        "WORKSPACE_IMAGE=deos/linux-workspace:local" <<'PY'
+import sys
+
+source, target, *pairs = sys.argv[1:]
+updates = dict(pair.split('=', 1) for pair in pairs)
+lines = []
+seen = set()
+with open(source, encoding='utf-8') as stream:
+    for line in stream:
+        key, separator, _ = line.partition('=')
+        if separator and key in updates:
+            lines.append(f'{key}={updates[key]}\n')
+            seen.add(key)
+        else:
+            lines.append(line)
+if lines and not lines[-1].endswith('\n'):
+    lines[-1] += '\n'
+for key, value in updates.items():
+    if key not in seen:
+        lines.append(f'{key}={value}\n')
+with open(target, 'w', encoding='utf-8') as stream:
+    stream.writelines(lines)
+PY
+    then
+      rm -f -- "$cloud_tmp"
+      die "cannot update $cloud_env"
+    fi
+    if ! chmod 0600 -- "$cloud_tmp" || ! mv -fT -- "$cloud_tmp" "$cloud_env"; then
+      rm -f -- "$cloud_tmp"
+      die "cannot replace $cloud_env"
+    fi
+    select_compose "$source_dir/deploy/cloud"
+    validate_compose
+    "${compose[@]}" up -d --no-deps control-plane ||
+      die "cannot restart the control plane with the workspace node settings"
+    if [[ ${DEOS_DIALOG_WORKER_ENABLED:-0} == 1 ]]; then
+      # The dialog worker reads NODE_AGENT_URL and WORKSPACE_IMAGE directly, so
+      # it must be recreated whenever the control plane is. Reuse the selected
+      # production compose so the approved image overlay is included.
+      "${compose[@]}" up -d --no-deps cloud-agent-worker ||
+        die "cannot restart the dialog worker with the workspace node settings"
+    fi
+    printf 'deos-deploy: control plane now uses http://%s; verify %s/v1/node with the internal token\n' \
+      "$bind" "http://$bind"
+  else
+    printf 'deos-deploy: rerun with --apply to point the control plane at this node\n'
+  fi
+  exit 0
+fi
+
+if [[ $mode == rollback ]]; then
+  target=$rollback_target
+  [[ -f $deployed_sha_file && ! -L $deployed_sha_file ]] ||
+    die "no successful production release is recorded"
+  deployed=$(<"$deployed_sha_file")
+  [[ $deployed =~ ^[0-9a-f]{40}$ ]] || die "the recorded successful SHA is invalid"
+  [[ $("${repo[@]}" rev-parse 'HEAD^{commit}') == "$deployed" ]] ||
+    die "the checkout does not match the last successful release"
+  [[ $target != "$deployed" ]] ||
+    die "rollback target is the current release; choose a strict ancestor"
+  "${repo[@]}" rev-parse --verify --quiet "$target^{commit}" >/dev/null ||
+    die "rollback target $target is not available in the checkout"
+  "${repo[@]}" merge-base --is-ancestor "$target" "$deployed" ||
+    die "rollback target $target is not an ancestor of the last successful release; rollback may only move backwards"
+  accepted=$("${repo[@]}" rev-parse --verify --quiet "$accepted_ref^{commit}") || accepted=$deployed
+  "${repo[@]}" merge-base --is-ancestor "$target" "$accepted" ||
+    die "rollback target $target is not an ancestor of the accepted release"
+
+  # Reuse the target's pinned approval manifest when it is already local so an
+  # offline rollback still works; otherwise fetch it from GitHub like a deploy.
+  release_ref=refs/tags/deos-release/$target
+  if known_approval=$("${repo[@]}" rev-parse --verify --quiet "$release_ref"); then
+    approval=$known_approval
+  else
+    "${repo[@]}" fetch --no-tags --no-recurse-submodules -- "$remote" "$release_ref" ||
+      die "approval tag for $target is missing or unreadable"
+    approval=$("${repo[@]}" rev-parse --verify FETCH_HEAD)
+    "${repo[@]}" update-ref "$release_ref" "$approval"
+  fi
+  set_release_images "$target" "$approval"
+
+  # Stage the target Compose files without changing the checked-out release.
+  staged=$(mktemp -d "$state_dir/compose.XXXXXX")
+  trap 'rm -f -- "$staged/compose.yaml" "$staged/compose.production.yaml" "$staged/last-successful-sha"; rmdir -- "$staged"' EXIT
+  for file in compose.yaml compose.production.yaml; do
+    "${repo[@]}" show "$target:deploy/cloud/$file" >"$staged/$file"
+  done
+  select_compose "$staged"
+  validate_compose
+
+  # Record the hold before pulling: if this attempt fails at any later point,
+  # scheduled deploys must stay paused so the timer cannot re-apply the newer
+  # release while the operator investigates.
+  write_rollback_hold "$target"
+
+  for image in "${images[@]}"; do
+    docker pull --platform linux/amd64 "$image" || die "cannot pull approved image $image"
+  done
+
+  "${repo[@]}" switch --quiet --detach "$target"
+  select_compose "$source_dir/deploy/cloud"
+  validate_compose
+  "${compose[@]}" up -d --no-build --pull never --wait --wait-timeout 180
+  if [[ ${DEOS_DIALOG_WORKER_ENABLED:-0} == 0 ]]; then
+    # Compose does not remove a service excluded by a disabled profile. Stop only
+    # the named worker; never use --remove-orphans or project-wide pruning.
+    stop_dialog_worker "$source_dir/deploy/cloud"
+  fi
+  migration=$("${compose[@]}" ps --all --quiet migrate)
+  [[ $migration =~ ^[0-9a-f]{12,64}$ ]] || die "expected one database migration container"
+  [[ $(docker inspect --type container --format '{{.State.Status}} {{.State.ExitCode}}' "$migration") == 'exited 0' ]] ||
+    die "database migration did not exit successfully"
+  printf 'deos-deploy: migration completed successfully\n'
+
+  for ((attempt = 1; attempt <= 12; attempt++)); do
+    worker_ready=1
+    if [[ ${DEOS_DIALOG_WORKER_ENABLED:-0} == 1 ]] && ! dialog_worker_healthy "$source_dir/deploy/cloud"; then
+      worker_ready=0
+    fi
+    if probe && ((worker_ready)); then
+      printf '%s\n' "$target" > "$staged/last-successful-sha"
+      mv -fT -- "$staged/last-successful-sha" "$deployed_sha_file"
+      record_release_history "$target"
+      printf 'deos-deploy: rolled back to %s; deployments stay paused until deos-deploy resume\n' "$target"
+      exit 0
+    fi
+    sleep 5
+  done
+  die "rollback readiness did not pass; the previous success record is unchanged and $rollback_hold remains"
+fi
+
+"${repo[@]}" fetch --no-tags --no-recurse-submodules -- "$remote" "$production_ref"
+candidate=$("${repo[@]}" rev-parse --verify 'FETCH_HEAD^{commit}')
+[[ $candidate =~ ^[0-9a-f]{40}$ ]] || die "invalid production commit"
+accepted=$("${repo[@]}" rev-parse --verify --quiet "$accepted_ref^{commit}") ||
+  accepted=$("${repo[@]}" rev-parse --verify 'HEAD^{commit}')
+"${repo[@]}" merge-base --is-ancestor "$accepted" "$candidate" ||
+  die "GitHub branch moved to a non-fast-forward commit; refusing deployment"
+if [[ -f $deployed_sha_file && $(<"$deployed_sha_file") == "$candidate" ]] && probe; then
+  if [[ ${DEOS_DIALOG_WORKER_ENABLED:-0} == 1 ]]; then
+    # The already-healthy shortcut must still enforce the approved production
+    # preflight. Reuse the recorded release's local approval metadata and
+    # render the checked-out files without pulling, starting, or pruning.
+    approval=$("${repo[@]}" rev-parse --verify --quiet "refs/tags/deos-release/$candidate") ||
+      die "no verified approval tag exists for the last successful release"
+    set_release_images "$candidate" "$approval"
+    select_compose "$source_dir/deploy/cloud"
+    validate_compose
+    # The same SHA is accepted only when its approved worker is actually
+    # running healthy. Otherwise fall through and reconcile the profile.
+    if dialog_worker_healthy "$source_dir/deploy/cloud"; then
+      printf 'deos-deploy: %s is already healthy\n' "$candidate"
+      exit 0
+    fi
+    printf 'deos-deploy: reconciling the enabled dialog worker for %s\n' "$candidate"
+  else
+    # Opting out at the same SHA still stops only the named worker. It never
+    # prunes the project or removes unrelated containers.
+    stop_dialog_worker "$source_dir/deploy/cloud"
+    printf 'deos-deploy: %s is already healthy; dialog worker disabled\n' "$candidate"
+    exit 0
+  fi
+fi
+
+release_ref=refs/tags/deos-release/$candidate
+"${repo[@]}" fetch --no-tags --no-recurse-submodules -- "$remote" "$release_ref" ||
+  die "approval tag for $candidate is missing or unreadable"
+approval=$("${repo[@]}" rev-parse --verify FETCH_HEAD)
+set_release_images "$candidate" "$approval"
+if known_approval=$("${repo[@]}" rev-parse --verify --quiet "$release_ref"); then
+  [[ $approval == "$known_approval" ]] || die "approval tag for $candidate changed"
+else
+  "${repo[@]}" update-ref "$release_ref" "$approval"
+fi
+"${repo[@]}" update-ref "$accepted_ref" "$candidate"
+
+# Stage the candidate Compose files without changing the checked-out running release.
+staged=$(mktemp -d "$state_dir/compose.XXXXXX")
+trap 'rm -f -- "$staged/compose.yaml" "$staged/compose.production.yaml" "$staged/last-successful-sha"; rmdir -- "$staged"' EXIT
+for file in compose.yaml compose.production.yaml; do
+  "${repo[@]}" show "$candidate:deploy/cloud/$file" >"$staged/$file"
+done
+select_compose "$staged"
+validate_compose
+for image in "${images[@]}"; do
+  docker pull --platform linux/amd64 "$image" || die "cannot pull approved image $image"
+done
+
+"${repo[@]}" switch --quiet --detach "$candidate"
+select_compose "$source_dir/deploy/cloud"
+validate_compose
+"${compose[@]}" up -d --no-build --pull never --wait --wait-timeout 180
+if [[ ${DEOS_DIALOG_WORKER_ENABLED:-0} == 0 ]]; then
+  # Compose does not remove a service excluded by a disabled profile. Stop only
+  # the named worker; never use --remove-orphans or project-wide pruning.
+  stop_dialog_worker "$source_dir/deploy/cloud"
+fi
+migration=$("${compose[@]}" ps --all --quiet migrate)
+[[ $migration =~ ^[0-9a-f]{12,64}$ ]] || die "expected one database migration container"
+[[ $(docker inspect --type container --format '{{.State.Status}} {{.State.ExitCode}}' "$migration") == 'exited 0' ]] ||
+  die "database migration did not exit successfully"
+printf 'deos-deploy: migration completed successfully\n'
+
+for ((attempt = 1; attempt <= 12; attempt++)); do
+  worker_ready=1
+  if [[ ${DEOS_DIALOG_WORKER_ENABLED:-0} == 1 ]] && ! dialog_worker_healthy "$source_dir/deploy/cloud"; then
+    worker_ready=0
+  fi
+  if probe && ((worker_ready)); then
+    # A failed read must not turn an already-applied release into a failure.
+    # Only a confirmed empty value prints the warning; an unreadable config is
+    # treated as unknown rather than unconfigured.
+    if ! workspace_url=$("${compose[@]}" config --format json |
+      python3 -c 'import json,sys; environment=json.load(sys.stdin)["services"]["control-plane"].get("environment") or {}; print((environment.get("NODE_AGENT_URL") or "").strip())'); then
+      workspace_url=UNREADABLE
+    fi
+    if [[ -z $workspace_url ]]; then
+      printf 'deos-deploy: workspace runtime is not configured; personal workspaces stay disabled\n' >&2
+    fi
+    printf '%s\n' "$candidate" > "$staged/last-successful-sha"
+    mv -fT -- "$staged/last-successful-sha" "$deployed_sha_file"
+    record_release_history "$candidate"
+    printf 'deos-deploy: applied and verified %s\n' "$candidate"
+    exit 0
+  fi
+  sleep 5
+done
+die "application readiness did not pass; the timer will retry"

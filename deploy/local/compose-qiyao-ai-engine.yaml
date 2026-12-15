@@ -1,0 +1,9 @@
+# Local opt-in for the existing qiyao-local-dev project.
+services:
+  api:
+    environment:
+      DEOS_QIYAO_AI_ENGINE_MODE: ${DEOS_QIYAO_AI_ENGINE_MODE:-workspace}
+  dialog-worker:
+    environment:
+      DEOS_QIYAO_AI_ENGINE_ENABLED: 'true'
+      DEOS_QIYAO_AI_ENGINE_MODE: ${DEOS_QIYAO_AI_ENGINE_MODE:-workspace}

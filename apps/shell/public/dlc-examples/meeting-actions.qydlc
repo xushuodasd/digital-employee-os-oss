@@ -1,0 +1,38 @@
+{
+  "format": "qiyao.dlc/1",
+  "manifest": {
+    "schemaVersion": 1,
+    "id": "qiyao-demo.meeting-actions",
+    "version": "0.1.0",
+    "name": "会议行动项",
+    "description": "用固定格式记录会议决定、负责人和截止日期。",
+    "publisher": "qiyao-demo",
+    "license": "AGPL-3.0-only",
+    "compatibility": {
+      "minQiyaoVersion": "0.20.2",
+      "sdkMajor": 1,
+      "requiredCapabilities": [],
+      "optionalCapabilities": []
+    },
+    "entrypoints": [
+      "meeting-actions"
+    ],
+    "content": [
+      {
+        "id": "meeting-actions",
+        "kind": "workflow",
+        "path": "workflows/meeting-actions.json"
+      }
+    ],
+    "dependencies": [],
+    "permissions": [],
+    "dataVersion": 1
+  },
+  "files": [
+    {
+      "path": "workflows/meeting-actions.json",
+      "sha256": "bcd406f796f1429bc32d74e861bd47951d4e0521e8bde7ab6047a75cdc033a2e",
+      "data": "ewogICJmb3JtYXQiOiAicWl5YW8ud29ya2Zsb3ciLAogICJ2ZXJzaW9uIjogMSwKICAid29ya2Zsb3ciOiB7CiAgICAibmFtZSI6ICLkvJrorq7ooYzliqjpobkiLAogICAgImRlc2NyaXB0aW9uIjogIueUqOWbuuWumuagvOW8j+iusOW9leS8muiuruWGs+WumuOAgei0n+i0o+S6uuWSjOaIquatouaXpeacn+OAgiIsCiAgICAiZmxvd01vZGUiOiAiY2hhdCIsCiAgICAiZ3JhcGgiOiB7CiAgICAgICJub2RlcyI6IFsKICAgICAgICB7CiAgICAgICAgICAiaWQiOiAic3RhcnQiLAogICAgICAgICAgInBvc2l0aW9uIjogewogICAgICAgICAgICAieCI6IDQwLAogICAgICAgICAgICAieSI6IDgwCiAgICAgICAgICB9LAogICAgICAgICAgImRhdGEiOiB7CiAgICAgICAgICAgICJ0eXBlIjogInN0YXJ0IiwKICAgICAgICAgICAgInRpdGxlIjogIuS8muiuruiusOW9lSIsCiAgICAgICAgICAgICJ2YXJpYWJsZXMiOiBbXQogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImlkIjogImFuc3dlciIsCiAgICAgICAgICAicG9zaXRpb24iOiB7CiAgICAgICAgICAgICJ4IjogMzUwLAogICAgICAgICAgICAieSI6IDgwCiAgICAgICAgICB9LAogICAgICAgICAgImRhdGEiOiB7CiAgICAgICAgICAgICJ0eXBlIjogImFuc3dlciIsCiAgICAgICAgICAgICJ0aXRsZSI6ICLkvJrorq7ooYzliqjpobkiLAogICAgICAgICAgICAiYW5zd2VyIjogIiMg5Lya6K6u6KGM5Yqo6aG5XG5cbiMjIOW3suehruiupOeahOWGs+WumlxuXG4tIFxuXG4jIyDooYzliqjpoblcblxufCDkuovpobkgfCDotJ/otKPkurogfCDmiKrmraLml6XmnJ8gfFxufCAtLS0gfCAtLS0gfCAtLS0gfFxufCAgfCAgfCAgfFxuXG4jIyDlvoXnoa7orqRcblxuLSBcblxuIyMg5Y6f5aeL6K6w5b2VXG5cbnt7I3N0YXJ0LnRleHQjfX0iCiAgICAgICAgICB9CiAgICAgICAgfQogICAgICBdLAogICAgICAiZWRnZXMiOiBbCiAgICAgICAgewogICAgICAgICAgInNvdXJjZSI6ICJzdGFydCIsCiAgICAgICAgICAic291cmNlSGFuZGxlIjogInNvdXJjZSIsCiAgICAgICAgICAidGFyZ2V0IjogImFuc3dlciIKICAgICAgICB9CiAgICAgIF0KICAgIH0KICB9Cn0K"
+    }
+  ]
+}

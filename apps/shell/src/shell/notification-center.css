@@ -1,0 +1,226 @@
+.notification-status {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  padding: 48px 0;
+  margin: 0;
+  color: var(--fluent-text-tertiary);
+  font: 13px/20px var(--font-sans);
+  text-align: center;
+}
+
+.notification-status p {
+  margin: 0;
+}
+
+.notification-retry {
+  padding: 6px 16px;
+  border: 1px solid var(--fluent-border);
+  border-radius: var(--fluent-radius-sm);
+  background: var(--fluent-bg-tertiary);
+  color: var(--fluent-text-primary);
+  cursor: pointer;
+  font: 13px/1.2 var(--font-sans);
+}
+
+.notification-retry:hover,
+.notification-retry:focus-visible {
+  border-color: var(--fluent-accent);
+}
+
+.notification-load-more {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 12px 14px 16px;
+}
+
+.notification-load-more .notification-status {
+  padding: 0;
+}
+
+.fluent-notification-panel:focus-visible {
+  outline: 2px solid var(--fluent-accent);
+  outline-offset: -2px;
+}
+
+/* The panel is 400px on desktop; keep it inside a 390px viewport. */
+.fluent-notification-panel {
+  max-width: 100vw;
+}
+
+.notification-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The backdrop has no reachable pixels once the drawer fills the viewport. */
+.fluent-notification-panel .notification-header .notification-close {
+  display: none;
+}
+
+.notification-run-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 5px 12px;
+  border: 1px solid var(--fluent-border);
+  border-radius: var(--fluent-radius-sm);
+  background: var(--fluent-bg-secondary);
+  color: var(--fluent-accent);
+  cursor: pointer;
+  font: 500 12px/1.2 var(--font-sans);
+}
+
+.notification-run-action:hover {
+  border-color: var(--fluent-accent);
+}
+
+.notification-run-action:focus-visible {
+  outline: 2px solid var(--fluent-accent);
+  outline-offset: 2px;
+}
+
+/*
+ * The list stays mounted underneath this opaque layer so its scroll position
+ * survives opening a run and returning to the inbox.
+ */
+.notification-run-detail {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--fluent-bg-primary);
+  color: var(--fluent-text-primary);
+}
+
+.notification-run-detail:focus-visible {
+  outline: 2px solid var(--fluent-accent);
+  outline-offset: -2px;
+}
+
+.notification-run-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--fluent-border);
+}
+
+.notification-run-header strong {
+  font: 600 16px/1.2 var(--font-sans);
+}
+
+.notification-run-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -6px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: var(--fluent-radius-sm);
+  background: transparent;
+  color: var(--fluent-accent);
+  cursor: pointer;
+  font: 500 13px/1.2 var(--font-sans);
+}
+
+.notification-run-back:hover {
+  background: color-mix(in srgb, var(--fluent-accent) 10%, transparent);
+}
+
+.notification-run-back:focus-visible {
+  outline: 2px solid var(--fluent-accent);
+  outline-offset: 2px;
+}
+
+.notification-run-body {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  padding: 24px;
+}
+
+.notification-run-status {
+  margin: 0;
+  color: var(--fluent-text-primary);
+  font: 600 20px/1.2 var(--font-sans);
+}
+
+.notification-run-meta {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.notification-run-meta div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--fluent-border);
+}
+
+.notification-run-meta dt {
+  color: var(--fluent-text-tertiary);
+  font: 400 13px/1.3 var(--font-sans);
+}
+
+.notification-run-meta dd {
+  margin: 0;
+  max-width: 65%;
+  overflow-wrap: anywhere;
+  color: var(--fluent-text-primary);
+  font: 500 13px/1.3 var(--font-sans);
+  text-align: right;
+}
+
+.notification-run-error {
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--danger, #b42318) 28%, transparent);
+  border-radius: var(--fluent-radius-sm);
+  background: color-mix(in srgb, var(--danger, #b42318) 8%, transparent);
+}
+
+.notification-run-error strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--danger, #b42318);
+  font: 600 12px/1.3 var(--font-sans);
+}
+
+.notification-run-error p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--fluent-text-primary);
+  font: 400 13px/1.5 var(--font-sans);
+}
+
+@media (max-width: 420px) {
+  .fluent-notification-panel {
+    width: 100vw;
+  }
+
+  .fluent-notification-panel .notification-header .notification-close {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+  }
+
+  .notification-run-header {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .notification-run-body {
+    padding: 16px;
+  }
+}

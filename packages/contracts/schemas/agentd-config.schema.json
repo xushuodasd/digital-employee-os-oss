@@ -1,0 +1,112 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://deos.local/schemas/agentd-config.schema.json",
+  "title": "AgentdConfig",
+  "description": "agentd 租户配置：租户身份、短期令牌、员工与技能清单。令牌值建议通过 AGENTD_TENANT_TOKEN 注入，不落盘。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tenantId", "httpAddr", "tenantToken", "employees", "skills"],
+  "properties": {
+    "tenantId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "employeeSet": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "httpAddr": {
+      "type": "string",
+      "description": "必须绑定回环地址，端口 0 表示由系统分配并通过 readyFile 公布。",
+      "pattern": "^(127\\.0\\.0\\.1|localhost|\\[::1\\]):[0-9]{1,5}$"
+    },
+    "cacheDir": {
+      "type": "string",
+      "minLength": 1
+    },
+    "readyFile": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tenantToken": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["expiresAt"],
+      "properties": {
+        "value": {
+          "type": "string",
+          "description": "短期租户令牌；可通过 AGENTD_TENANT_TOKEN 覆盖。"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "employees": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "skills"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,63}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "skills": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]{1,63}$"
+            }
+          }
+        }
+      }
+    },
+    "skills": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "prompt"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,63}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32768
+          }
+        }
+      }
+    }
+  }
+}

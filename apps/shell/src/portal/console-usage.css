@@ -1,0 +1,322 @@
+/* Portal billing charts and usage dashboard. All colors flow through theme variables. */
+
+.portal-billing-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 88px;
+}
+
+.portal-billing-bars > span {
+  flex: 1;
+  min-width: 4px;
+  border-radius: 4px 4px 2px 2px;
+  background: color-mix(in srgb, var(--text-secondary) 45%, transparent);
+}
+
+.portal-billing-bars > span.is-current {
+  background: var(--brand-text);
+}
+
+.portal-billing-trend {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.portal-billing-trend-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--brand-text);
+  overflow: visible;
+}
+
+.portal-billing-trend-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.portal-billing-trend-baseline {
+  stroke: var(--border-subtle);
+  stroke-width: 1;
+}
+
+.portal-billing-trend-labels {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.portal-usage-page {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.portal-usage-ranges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.portal-usage-cards {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+}
+
+.portal-usage-card {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  padding: 20px;
+  background: var(--surface-window);
+}
+
+.portal-usage-card-label {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.portal-usage-card-value {
+  margin: 0;
+  color: var(--text-primary);
+  font: 650 26px/1.15 var(--qiyao-font-ui);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.portal-usage-top {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.portal-usage-top h3 {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.portal-usage-top ol {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.portal-usage-top li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.portal-usage-top li > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.portal-usage-top li > span:last-child {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.portal-usage-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: var(--surface-window);
+}
+
+.portal-usage-table {
+  width: 100%;
+  min-width: 36rem;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.portal-usage-table :is(th, td) {
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 10px 14px;
+}
+
+.portal-usage-table th {
+  background: var(--surface-hover);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.portal-usage-table td {
+  color: var(--text-primary);
+  font-size: 13px;
+  vertical-align: middle;
+}
+
+.portal-usage-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.portal-usage-model {
+  font-weight: 600;
+}
+
+.portal-usage-numeric {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.portal-usage-ratio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 9rem;
+}
+
+.portal-usage-ratio-bar {
+  flex: 1;
+  height: 6px;
+  min-width: 3rem;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  overflow: hidden;
+}
+
+.portal-usage-ratio-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand-text);
+}
+
+.portal-usage-ratio-label {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.portal-usage-empty {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.portal-usage-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.portal-usage-footer a {
+  color: var(--brand-text);
+  font-weight: 500;
+}
+
+.portal-usage-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.portal-credits-overview {
+  gap: 18px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 18px;
+  padding: 22px;
+  background: var(--surface-window);
+}
+
+.portal-credits-overview-metrics {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  margin: 0;
+}
+
+.portal-credits-overview-metrics > div {
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: var(--surface-window);
+}
+
+.portal-credits-overview-metrics dt {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.portal-credits-overview-metrics dd {
+  margin: 6px 0 0;
+  color: var(--text-primary);
+  font: 650 22px/1.2 var(--qiyao-font-ui);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.portal-credits-overview-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.portal-credits-overview-links a {
+  display: inline-flex;
+  min-height: var(--account-control-size);
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--account-accent-border);
+  border-radius: var(--qiyao-radius-control);
+  padding: 6px 12px;
+  background: var(--surface-window);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.portal-credits-overview-links a:hover {
+  background: var(--surface-hover);
+}
+
+@media (max-width: 640px) {
+  .portal-usage-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .portal-usage-card {
+    padding: 16px;
+  }
+
+  .portal-usage-table {
+    min-width: 32rem;
+  }
+
+  .portal-credits-overview {
+    padding: 16px;
+  }
+}

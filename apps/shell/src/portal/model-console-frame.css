@@ -1,0 +1,50 @@
+.portal-console[data-console-page='models'] {
+  --account-content: 90rem;
+  --account-gutter: 40px;
+  --account-sidebar: #16191d;
+  --account-accent-border: #404c59;
+  --model-frame-canvas: #111418;
+  --model-frame-divider: #30363d;
+  --model-frame-selected: #232b35;
+
+  background: var(--model-frame-canvas);
+}
+
+.portal-console[data-console-page='models'][data-theme='light'] {
+  --account-sidebar: #fff;
+  --account-accent-border: #d1dae5;
+  --model-frame-canvas: #f7f8fa;
+  --model-frame-divider: #e0e4e9;
+  --model-frame-selected: #eaf0f7;
+}
+
+.portal-console[data-console-page='models'] > .portal-console-sidebar {
+  border-color: var(--model-frame-divider);
+  background: var(--account-sidebar);
+}
+
+.portal-console[data-console-page='models'] .portal-console-nav a[aria-current='page'] {
+  background: var(--model-frame-selected);
+}
+
+.portal-console[data-console-page='models'] > .portal-console-main {
+  box-sizing: border-box;
+  width: min(100%, var(--account-content));
+  padding: 36px var(--account-gutter) 56px;
+}
+
+@media (max-width: 1199px) {
+  .portal-console[data-console-page='models'] {
+    --account-gutter: 20px;
+  }
+}
+
+@media (max-width: 760px) {
+  .portal-console[data-console-page='models'] {
+    --account-gutter: 16px;
+  }
+
+  .portal-console[data-console-page='models'] > .portal-console-main {
+    padding-block: 24px 36px;
+  }
+}

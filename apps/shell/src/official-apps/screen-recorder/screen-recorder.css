@@ -1,0 +1,670 @@
+.recorder-app {
+  --rec-ink: #e9f0fa;
+  --rec-muted: #93a4bd;
+  --rec-line: #2b3a52;
+  --rec-panel: #141f31;
+  --rec-panel-deep: #0d1624;
+  --rec-accent: #ff4d5e;
+  --rec-accent-strong: #d92a44;
+  --rec-warn: #ffbe55;
+  --rec-ok: #4ed6a8;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  overflow: auto;
+  color: var(--rec-ink);
+  color-scheme: dark;
+  background: radial-gradient(1000px 420px at 12% -12%, #1c2d4a 0, transparent 60%), #0a1019;
+  container: recorder / inline-size;
+  font:
+    14px/1.5 'Microsoft YaHei UI',
+    'PingFang SC',
+    system-ui,
+    sans-serif;
+}
+
+.recorder-app *,
+.recorder-app *::before,
+.recorder-app *::after {
+  box-sizing: border-box;
+}
+
+.recorder-app :is(h1, h2, p) {
+  margin: 0;
+}
+
+.recorder-app :focus-visible {
+  outline: 2px solid #7fb4ff;
+  outline-offset: 2px;
+}
+
+.recorder-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px clamp(14px, 2.8cqw, 26px);
+  border-block-end: 1px solid var(--rec-line);
+  background: #0c1420cc;
+}
+
+.recorder-title {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.recorder-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  color: #fff;
+  background: linear-gradient(145deg, #ff5c6c, #c81f3a);
+  box-shadow: 0 6px 16px #e2485a33;
+}
+
+.recorder-title h1 {
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+
+.recorder-title p {
+  margin-block-start: 2px;
+  color: var(--rec-muted);
+  font-size: 12px;
+}
+
+.recorder-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(285px, 0.9fr);
+  align-items: start;
+  gap: clamp(14px, 2.4cqw, 22px);
+  padding: clamp(14px, 2.6cqw, 24px);
+}
+
+.recorder-stage {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.recorder-viewport {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  min-height: 230px;
+  border: 1px solid var(--rec-line);
+  border-radius: 12px;
+  background:
+    linear-gradient(#ffffff08 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, #ffffff08 1px, transparent 1px) 0 0 / 28px 28px,
+    radial-gradient(circle at 50% 40%, #162135, #060a11 72%);
+  box-shadow:
+    inset 0 0 0 1px #ffffff06,
+    0 18px 40px #00000033;
+}
+
+.recorder-viewport[data-phase='recording'],
+.recorder-viewport[data-phase='paused'] {
+  border-color: #5b2a35;
+  box-shadow:
+    inset 0 0 0 1px #ff4d5e22,
+    0 18px 40px #00000044;
+}
+
+.recorder-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  object-fit: contain;
+}
+
+.recorder-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 7px;
+  padding: 22px;
+  text-align: center;
+}
+
+.recorder-empty svg {
+  color: #35506f;
+}
+
+.recorder-empty p {
+  color: #dbe6f5;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.recorder-empty span {
+  max-width: 38ch;
+  color: var(--rec-muted);
+  font-size: 12.5px;
+}
+
+.recorder-hud {
+  position: absolute;
+  inset: auto 12px 12px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid #ffffff14;
+  border-radius: 7px;
+  background: #060a11d9;
+  color: #cddbee;
+  font-size: 12px;
+  backdrop-filter: blur(8px);
+}
+
+.recorder-hud time {
+  margin-inline-start: auto;
+  color: #fff;
+  font:
+    600 16px/1 ui-monospace,
+    'Cascadia Mono',
+    'Consolas',
+    monospace;
+  letter-spacing: 0.05em;
+}
+
+.recorder-hud-saved {
+  inset: 12px 12px auto auto;
+  border-color: #4ed6a833;
+  background: #0a1a17e6;
+  color: #a9e8d2;
+}
+
+.recorder-hud-saved time {
+  margin: 0;
+  color: #a9e8d2;
+  font-size: 12px;
+}
+
+.recorder-signal {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--rec-accent);
+  box-shadow: 0 0 0 4px #ff4d5e24;
+}
+
+.recorder-signal[data-state='recording'] {
+  animation: recorder-pulse 1.5s ease-in-out infinite;
+}
+
+.recorder-signal[data-state='paused'] {
+  background: var(--rec-warn);
+  box-shadow: 0 0 0 4px #ffbe5524;
+}
+
+@keyframes recorder-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.recorder-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  color: var(--rec-muted);
+  font-size: 12px;
+}
+
+.recorder-source svg {
+  flex: none;
+  color: #7fb4ff;
+}
+
+.recorder-source strong {
+  color: #e6eefb;
+  font-weight: 620;
+  overflow-wrap: anywhere;
+}
+
+.recorder-surface {
+  padding: 1px 7px;
+  border: 1px solid #31435e;
+  border-radius: 999px;
+  color: #9fb8d8;
+  font-size: 11px;
+}
+
+.recorder-audio-warning {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--rec-warn);
+}
+
+.recorder-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.recorder-app button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 7px 13px;
+  border: 1px solid #33445f;
+  border-radius: 8px;
+  background: #1a2537;
+  color: #dbe6f5;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.recorder-app button:hover:not(:disabled) {
+  border-color: #4a6386;
+  background: #223149;
+}
+
+.recorder-app button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.recorder-app .recorder-primary {
+  border-color: #ff6a79;
+  background: linear-gradient(180deg, #ff5a6b, var(--rec-accent-strong));
+  color: #fff;
+  box-shadow: 0 6px 16px #e2485a2e;
+}
+
+.recorder-app .recorder-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ff6b7b, #e23450);
+}
+
+.recorder-app .recorder-stop {
+  border-color: #6a3440;
+  background: #2a1620;
+  color: #ffd7dc;
+}
+
+.recorder-app .recorder-stop:hover:not(:disabled) {
+  border-color: #c04254;
+  background: #3a1b27;
+}
+
+.recorder-hint {
+  color: var(--rec-muted);
+  font-size: 12px;
+}
+
+.recorder-notice {
+  color: #a9e8d2;
+  font-size: 12.5px;
+}
+
+.recorder-alert {
+  display: flex;
+  gap: 9px;
+  padding: 10px 12px;
+  border: 1px solid #63313b;
+  border-inline-start: 3px solid var(--rec-accent);
+  border-radius: 8px;
+  background: #2a141b;
+  color: #ffd9de;
+  font-size: 12.5px;
+}
+
+.recorder-alert svg {
+  flex: none;
+  margin-block-start: 2px;
+  color: #ff7a88;
+}
+
+.recorder-alert strong {
+  display: block;
+  margin-block-end: 2px;
+  font-size: 13px;
+}
+
+.recorder-alert p {
+  color: #f2c3ca;
+}
+
+.recorder-alert button {
+  margin-block-start: 7px;
+}
+
+.recorder-field-error {
+  padding: 7px 10px;
+  border: 1px solid #63313b;
+  border-inline-start: 3px solid var(--rec-accent);
+  border-radius: 6px;
+  background: #2a141b;
+  color: #ffd9de;
+  font-size: 12.5px;
+}
+
+.recorder-reloaded {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 9px 11px;
+  border: 1px solid #2c4d46;
+  border-inline-start: 3px solid var(--rec-ok);
+  border-radius: 6px;
+  background: #0f2620;
+  color: #c9f2e3;
+  font-size: 12.5px;
+}
+
+.recorder-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 15px;
+  border: 1px solid var(--rec-line);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #162236, #121b2a);
+}
+
+.recorder-result h2 {
+  margin-block-end: 3px;
+  font-size: 15px;
+}
+
+.recorder-result-copy p {
+  color: var(--rec-muted);
+  font-size: 12px;
+}
+
+.recorder-result-copy .recorder-file {
+  color: #e6eefb;
+  font-weight: 620;
+  overflow-wrap: anywhere;
+}
+
+.recorder-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.recorder-settings {
+  position: sticky;
+  top: 0;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--rec-line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, #162134, #111a29);
+  box-shadow: 0 16px 36px #00000026;
+}
+
+.recorder-settings-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 10px;
+  margin-block-end: 14px;
+  padding-block-end: 10px;
+  border-block-end: 1px solid #26354c;
+}
+
+.recorder-settings-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+}
+
+.recorder-settings-heading h2 svg {
+  color: #7fb4ff;
+}
+
+.recorder-settings-heading p {
+  color: var(--rec-muted);
+  font-size: 11.5px;
+}
+
+.recorder-form {
+  display: grid;
+  gap: 14px;
+}
+
+.recorder-field {
+  display: grid;
+  gap: 5px;
+  color: #c7d5e8;
+  font-size: 12px;
+  font-weight: 620;
+}
+
+.recorder-app input[type='text'] {
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid #33445f;
+  border-radius: 7px;
+  background: #0c1420;
+  color: #eef4fc;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.recorder-app input[type='text']:focus-visible {
+  border-color: #7fb4ff;
+}
+
+.recorder-app input[type='text'][aria-invalid='true'] {
+  border-color: #ff6a79;
+}
+
+.recorder-formats {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.recorder-formats legend {
+  margin-block-end: 5px;
+  padding: 0;
+  color: #c7d5e8;
+  font-size: 12px;
+  font-weight: 620;
+}
+
+.recorder-options {
+  display: grid;
+  gap: 6px;
+}
+
+.recorder-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px 10px;
+  border: 1px solid #2c3b55;
+  border-radius: 8px;
+  background: #111a29;
+  cursor: pointer;
+}
+
+.recorder-option:hover {
+  border-color: #42597a;
+}
+
+.recorder-option:has(input:checked) {
+  border-color: #d84a5e;
+  background: #2a1620;
+}
+
+.recorder-option input {
+  flex: none;
+  margin: 3px 0 0;
+  accent-color: #ff5a6b;
+}
+
+.recorder-option span {
+  min-width: 0;
+}
+
+.recorder-option strong {
+  display: block;
+  color: #e6eefb;
+  font-size: 12.5px;
+}
+
+.recorder-option small {
+  display: block;
+  margin-block-start: 1px;
+  color: var(--rec-muted);
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.recorder-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  cursor: pointer;
+}
+
+.recorder-check input {
+  flex: none;
+  margin: 3px 0 0;
+  accent-color: #ff5a6b;
+}
+
+.recorder-check strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #e6eefb;
+  font-size: 12.5px;
+}
+
+.recorder-check strong svg {
+  color: #7fb4ff;
+}
+
+.recorder-check small {
+  display: block;
+  margin-block-start: 2px;
+  color: var(--rec-muted);
+  font-size: 11.5px;
+}
+
+.recorder-app .recorder-save {
+  width: 100%;
+  border-color: #3f6ea8;
+  background: linear-gradient(180deg, #2a5c92, #214971);
+  color: #fff;
+}
+
+.recorder-app .recorder-save:hover:not(:disabled) {
+  border-color: #5d90c9;
+  background: linear-gradient(180deg, #336aa7, #27537f);
+}
+
+.recorder-start {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  min-height: 100%;
+  padding: 32px;
+  text-align: center;
+  color: var(--rec-muted);
+}
+
+.recorder-start svg {
+  color: #7fb4ff;
+}
+
+.recorder-start h1 {
+  color: var(--rec-ink);
+  font-size: 22px;
+}
+
+@container recorder (max-width: 860px) {
+  .recorder-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recorder-settings {
+    position: static;
+  }
+}
+
+@container recorder (max-width: 460px) {
+  .recorder-header {
+    padding: 12px;
+  }
+
+  .recorder-layout {
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .recorder-viewport {
+    aspect-ratio: 4 / 3;
+    min-height: 190px;
+  }
+
+  .recorder-empty span {
+    font-size: 12px;
+  }
+
+  .recorder-controls > button {
+    flex: 1 1 100%;
+    min-height: 42px;
+  }
+
+  .recorder-result {
+    align-items: stretch;
+  }
+
+  .recorder-result-actions > button {
+    flex: 1 1 100%;
+  }
+
+  .recorder-hud {
+    inset: auto 8px 8px 8px;
+  }
+
+  .recorder-hud-saved {
+    inset: 8px 8px auto auto;
+  }
+
+  .recorder-settings {
+    padding: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recorder-signal[data-state='recording'] {
+    animation: none;
+  }
+}

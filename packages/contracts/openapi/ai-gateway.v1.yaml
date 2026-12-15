@@ -1,0 +1,1311 @@
+openapi: 3.0.3
+info:
+  title: DEOS AI Gateway API
+  version: 0.10.0
+  description: |
+    M4.5 契约：OpenAI 兼容的 chat completions（非流式与 SSE）、模型目录与健康检查。
+    网关只做鉴权、路由、超时/重试/回退、计量、内容安全与请求级审计，不存业务数据。
+    鉴权复用控制面签发的 JWT，必须包含 org、sub；所有成本字段为微单位（1 CNY = 1,000,000）。
+    enforce 模式下请求前会调用控制面预扣；钱包不足或月度预算耗尽返回 402；shadow 模式只记录不阻断。
+    调用方可传 X-Deos-App-Id / X-Deos-Agent-Id / X-Deos-Run-Id 做成本归因。
+    配置了上游价格的模型会返回 upstream_cost_micros / margin_micros / margin_percent，供毛利预警与对账。
+    内容安全：输入命中关键词返回 400 content_blocked；非流式输出命中返回 422；PII（手机号/身份证/邮箱）按配置脱敏。
+    流式输出逐 chunk 脱敏，并对累计文本做关键词检测。
+    离线模式（offline=true）只允许 localhost/私有 IP 的 OpenAI 兼容上游；响应头 X-Deos-Offline: true。
+    输出水印：响应头 X-Deos-Watermark: enabled，deos.watermark 携带水印文本；inject_content 开启时追加到输出末尾。
+servers:
+  - url: http://localhost:8082
+security:
+  - bearerAuth: []
+
+paths:
+  /internal/v1/model-operations:
+    get:
+      operationId: getOfficialModelConfiguration
+      security: [{ internalToken: [] }]
+      responses:
+        '200':
+          description: 当前修订版本、模型、渠道、凭据状态和链路健康指标
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfficialConfiguration' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '503': { $ref: '#/components/responses/ModelAdaptersUnavailable' }
+    put:
+      operationId: putOfficialModelConfiguration
+      security: [{ internalToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfficialConfiguration' }
+      responses:
+        '200':
+          description: 已保存的配置。已启用模型的每项能力至少需要一条已验证链路。发布聊天或修改已发布的聊天费率时，需要持续生效的完整费率。
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfficialConfiguration' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: 配置修订版本已变化
+  /internal/v1/model-operations/credentials/{credentialId}:
+    parameters:
+      - name: credentialId
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      operationId: rotateOfficialModelCredential
+      security: [{ internalToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision, apiKey]
+              properties:
+                revision: { type: integer, format: int64, minimum: 0 }
+                apiKey: { type: string, writeOnly: true, minLength: 1, maxLength: 4096 }
+      responses:
+        '200':
+          description: 凭据已保存。重复提交相同密钥保留现有验证，更换密钥后需重新验证对应链路。
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  configured: { type: boolean }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: 配置修订版本已变化，或更换密钥前尚未为受影响的能力验证备用链路（credential_rotation_needs_backup）。
+  /internal/v1/model-operations/credentials/{credentialId}/models:
+    post:
+      operationId: discoverUpstreamModels
+      summary: 使用已保存的渠道凭据查询上游可选模型
+      security: [{ internalToken: [] }]
+      parameters:
+        - name: credentialId
+          in: path
+          required: true
+          schema: { type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$' }
+      responses:
+        '200':
+          description: 按 ID 排序的模型选项，上限 512 个
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    maxItems: 512
+                    items:
+                      type: object
+                      required: [id]
+                      properties:
+                        id: { type: string, maxLength: 192 }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { description: 凭据未配置或已停用 }
+        '422': { description: 该渠道不支持查询模型列表（MODEL_DISCOVERY_UNSUPPORTED） }
+        '502':
+          description: 获取供应商列表失败。错误码区分供应商鉴权拒绝（model_discovery_auth）、限流（model_discovery_rate_limited）、超时（model_discovery_timeout）或其他错误（model_discovery_failed）。
+        '503': { description: 模型运营服务暂不可用 }
+
+  /internal/v1/model-operations/test:
+    post:
+      operationId: testOfficialModelRoute
+      security: [{ internalToken: [] }]
+      description: |
+        视频探测需携带当前配置的 expectedRevision。仍在运行时，等待 Retry-After 秒后，
+        以相同 routeId、capability 和 expectedRevision 再次 POST。版本变更会拒绝此探测。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [routeId]
+              properties:
+                routeId: { type: string }
+                capability: { $ref: '#/components/schemas/OfficialCapability' }
+                expectedRevision:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: 视频测试必填，其他能力可省略。
+      responses:
+        '200':
+          description: 路由能力及价格单位验证通过
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [routeId, capability, status]
+                properties:
+                  routeId: { type: string }
+                  capability: { $ref: '#/components/schemas/OfficialCapability' }
+                  status: { type: string, enum: [verified] }
+        '202':
+          description: 网关已建立或继续查询既有的 MiniMax H3 探测任务
+          headers:
+            Retry-After:
+              schema: { type: integer, minimum: 1, maximum: 3600, example: 5 }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [routeId, capability, status]
+                properties:
+                  routeId: { type: string }
+                  capability: { type: string, enum: [video_generation] }
+                  status: { type: string, enum: [running] }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409':
+          description: 测试期间配置已变化
+        '429':
+          description: 上游来源共享并发已用完
+        '502':
+          description: 上游测试失败
+        '503':
+          description: 探测不可用或被取消
+        '504':
+          description: 探测超时
+  /internal/v1/official/models:
+    get:
+      operationId: getOfficialModelCatalog
+      security: [{ internalToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/TrustedTenant'
+        - $ref: '#/components/parameters/TrustedSubject'
+      responses:
+        '200':
+          description: 官方模型及当前生效的客户点数价格。链路临时满载或熔断时保留目录中的发布状态、能力与默认模型。
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [models]
+                properties:
+                  models:
+                    type: array
+                    items: { $ref: '#/components/schemas/OfficialModelCard' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /internal/v1/official/model-invocations:
+    post:
+      operationId: submitOfficialModelInvocation
+      description: |
+        提交新的媒体调用时，若当前模型有已验证的路由且均无法接受请求的附件或文本，则返回 400。
+        对话仅在请求的平台模型内选择已验证该能力的链路。该模型的链路暂时都无法接收调用时可返回 429。
+        若容量不足使对话未派发且未预扣，响应含 Retry-After，可用原 Idempotency-Key 和相同输入重试。
+      security: [{ internalToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/TrustedTenant'
+        - $ref: '#/components/parameters/TrustedSubject'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, pattern: '^[A-Za-z0-9._:-]{1,128}$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OfficialInvocationInput' }
+      responses:
+        '200':
+          description: |
+            对话 JSON 或 SSE。SSE 完成时发送 deos 使用量与七曜点数摘要，再发送 DONE。
+            OpenAI 返回网页引用时，最终对话块会附带顶层 sources，每项包含 HTTPS 链接 url 与标题 title。
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sources:
+                    type: array
+                    description: OpenAI 网页引用，按首次出现的顺序去重。
+                    maxItems: 16
+                    items:
+                      type: object
+                      required: [url, title]
+                      properties:
+                        url:
+                          {
+                            type: string,
+                            format: uri,
+                            maxLength: 4096,
+                            description: HTTPS 来源链接,
+                          }
+                        title: { type: string, maxLength: 300 }
+            text/event-stream:
+              schema: { type: string }
+        '202':
+          description: 已受理。凭调用 ID 查询状态。
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfficialInvocationState' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '402': { $ref: '#/components/responses/InsufficientBalance' }
+        '403':
+          description: 缺少可信身份或内测资格
+        '409':
+          description: 幂等键冲突或请求已处理
+        '413':
+          description: 请求负载超过 32 MiB
+        '429': { $ref: '#/components/responses/UpstreamRateLimited' }
+        '503':
+          description: 调用状态日志、模型或账本暂不可用。
+  /internal/v1/official/model-invocations/{invocationId}:
+    get:
+      operationId: getOfficialModelInvocation
+      security: [{ internalToken: [] }]
+      parameters:
+        - $ref: '#/components/parameters/TrustedTenant'
+        - $ref: '#/components/parameters/TrustedSubject'
+        - name: invocationId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: 当前终态与可用结果。媒体结果在原网关卷上短时加密保存。重启前未保存结果的调用会报告 invocation_interrupted。
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfficialInvocationState' }
+        '202':
+          description: 正在执行或等待媒体结算，Retry-After 给出下次查询间隔。
+          headers:
+            Retry-After:
+              schema: { type: integer }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfficialInvocationState' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: 调用已过期、不可由当前账号访问，或不存在
+        '503':
+          description: 调用状态日志暂不可用。
+  /internal/v1/model-adapters:
+    get:
+      operationId: listInternalModelAdapters
+      summary: 列出可选的部署供应商和已保存的模型适配设置
+      security:
+        - internalToken: []
+      responses:
+        '200':
+          description: 当前模型适配设置。供应商只包含可用的 OpenAI 兼容部署标识。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelAdapterCatalog'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ModelAdaptersUnavailable'
+
+  /internal/v1/model-adapters/{modelId}:
+    parameters:
+      - $ref: '#/components/parameters/ModelAdapterId'
+    put:
+      operationId: saveInternalModelAdapter
+      summary: 持久化逻辑模型路由和适配参数并用于后续请求
+      security:
+        - internalToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelAdapter'
+      responses:
+        '200':
+          description: 保存后的模型设置
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelAdapter'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          $ref: '#/components/responses/ModelAdaptersUnavailable'
+
+  /internal/v1/catalog/models:
+    get:
+      operationId: getInternalPortalModels
+      summary: 控制面读取官网可展示的模型标价
+      security:
+        - internalToken: []
+      responses:
+        '200':
+          description: 以每个模型首个已启用的候选价格为准，只返回真实提供商作为首选候选的模型。
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [models]
+                properties:
+                  models:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PortalModel'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '503':
+          description: 内部目录令牌未配置
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /healthz:
+    get:
+      operationId: healthz
+      security: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
+  /readyz:
+    get:
+      operationId: readyz
+      security: []
+      responses:
+        '200':
+          description: At least one upstream is enabled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ready'
+        '503':
+          description: No upstream is enabled; traffic cannot be served
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ready'
+
+  /v1/models:
+    get:
+      operationId: listModels
+      summary: 列出可用逻辑模型与主候选价格
+      responses:
+        '200':
+          description: Model catalog
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /v1/chat/completions:
+    post:
+      operationId: createChatCompletion
+      summary: 创建 chat completion（支持 SSE 流式）
+      description: |
+        `stream=false` 时返回 JSON 与 `deos` 元数据。
+        `stream=true` 时返回 `text/event-stream`：
+        - 每条 `data:` 为 OpenAI 兼容 chunk；
+        - 结束前发送 `event: deos` 的用量/成本元数据；
+        - 最后以 `data: [DONE]` 结束。
+        流式响应一旦开始发送，错误只能以 `event: error` 返回，不能再切换 HTTP 状态码。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      parameters:
+        - $ref: '#/components/parameters/AppIdHeader'
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/RunIdHeader'
+      responses:
+        '200':
+          description: Completion or SSE stream
+          headers:
+            X-Deos-Offline:
+              description: 离线模式下为 true
+              schema:
+                type: string
+                example: 'true'
+            X-Deos-Watermark:
+              description: 启用输出水印时为 enabled
+              schema:
+                type: string
+                example: enabled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatCompletion'
+            text/event-stream:
+              schema:
+                type: string
+              example: |
+                data: {"id":"chatcmpl-1","object":"chat.completion.chunk","choices":[{"index":0,"delta":{"content":"你好"},"finish_reason":null}]}
+
+                event: deos
+                data: {"trace_id":"...","upstream":"mock","usage":{"prompt_tokens":8,"completion_tokens":6,"total_tokens":14},"cost_micros":0}
+
+                data: [DONE]
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '402':
+          $ref: '#/components/responses/InsufficientBalance'
+        '403':
+          description: 内测资格尚未开通或已到期（pilot_required 或 pilot_expired）
+        '404':
+          $ref: '#/components/responses/ModelNotFound'
+        '422':
+          $ref: '#/components/responses/ContentBlocked'
+        '429':
+          $ref: '#/components/responses/UpstreamRateLimited'
+        '502':
+          $ref: '#/components/responses/UpstreamFailed'
+        '503':
+          $ref: '#/components/responses/ModelUnavailable'
+        '504':
+          $ref: '#/components/responses/UpstreamTimeout'
+
+components:
+  securitySchemes:
+    internalToken:
+      type: apiKey
+      in: header
+      name: X-Internal-Token
+      description: 服务间令牌，由 INTERNAL_API_TOKEN 配置，仅供内部模型目录和设置使用。
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    TrustedTenant:
+      name: X-Tenant-ID
+      in: header
+      required: true
+      description: 经控制面授权的当前组织，网关只接受内部服务填写。
+      schema: { type: string }
+    TrustedSubject:
+      name: X-Subject-ID
+      in: header
+      required: true
+      description: 经控制面鉴权的调用者，网关只接受内部服务填写。
+      schema: { type: string }
+    ModelAdapterId:
+      name: modelId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$'
+    AppIdHeader:
+      name: X-Deos-App-Id
+      in: header
+      required: false
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_.:-]{1,64}$'
+      description: 成本归属应用 ID
+    AgentIdHeader:
+      name: X-Deos-Agent-Id
+      in: header
+      required: false
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_.:-]{1,64}$'
+      description: 成本归属 Agent ID
+    RunIdHeader:
+      name: X-Deos-Run-Id
+      in: header
+      required: false
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9_.:-]{1,64}$'
+      description: 成本归属运行 ID
+
+  responses:
+    ModelAdaptersUnavailable:
+      description: 模型适配持久化配置不可用
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    BadRequest:
+      description: >-
+        Invalid request. Codes include validation_error, content_blocked,
+        prompt_injection_blocked and tool_calls_unsupported.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Missing or invalid bearer token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    InsufficientBalance:
+      description: Enforce mode rejected the request because the tenant wallet or monthly budget cannot cover the reservation (code insufficient_balance or budget_exceeded)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ContentBlocked:
+      description: Content safety blocked the request or model output (code content_blocked)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ModelNotFound:
+      description: Unknown logical model
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    ModelUnavailable:
+      description: No enabled upstream candidate for the model
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    UpstreamRateLimited:
+      description: The eligible upstream routes are temporarily busy or the upstream attempts were rate limited.
+      headers:
+        Retry-After:
+          description: 建议等待的秒数。
+          schema: { type: integer, minimum: 1 }
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    UpstreamTimeout:
+      description: All upstream attempts timed out
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    UpstreamFailed:
+      description: Upstream failed or exhausted
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    OfficialCapability:
+      type: string
+      description: 可扩展的能力标识。服务端校验写入和调用使用的能力是否受支持。
+      x-extensible-enum:
+        [
+          chat,
+          reasoning,
+          tools,
+          web_search,
+          file_parse,
+          image_understanding,
+          video_understanding,
+          transcription,
+          image_generation,
+          speech,
+          video_generation,
+        ]
+    OfficialUnit:
+      type: string
+      description: 可扩展的计量单位。保存费率时服务端校验单位与能力是否匹配。
+      x-extensible-enum:
+        [
+          input_tokens_1k,
+          output_tokens_1k,
+          minute,
+          page,
+          image,
+          call,
+          characters_1k,
+          video_768p_second,
+          video_2k_second,
+        ]
+    OfficialPointsPrice:
+      type: object
+      required: [capability, unit, pointsMicros]
+      properties:
+        capability: { $ref: '#/components/schemas/OfficialCapability' }
+        unit: { $ref: '#/components/schemas/OfficialUnit' }
+        pointsMicros:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 百万分之一七曜点数，每一元人民币等于一百点。
+        effectiveAt: { type: string, format: date-time }
+    OfficialUpstreamPrice:
+      type: object
+      required: [capability, unit, costMicros, currency]
+      properties:
+        capability: { $ref: '#/components/schemas/OfficialCapability' }
+        unit: { $ref: '#/components/schemas/OfficialUnit' }
+        costMicros: { type: integer, format: int64, minimum: 0 }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        cnyRateMicros: { type: integer, format: int64, minimum: 0 }
+        effectiveAt: { type: string, format: date-time }
+    OfficialChannel:
+      type: object
+      required: [id, name, protocol, endpoints, credentials]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        protocol:
+          type: string
+          x-extensible-enum: [deepseek, glm, openai, qwen, openai_compatible, minimax]
+        region: { type: string }
+        workspace: { type: string }
+        endpoints:
+          type: array
+          items:
+            type: object
+            required: [id, url]
+            properties:
+              id: { type: string }
+              url: { type: string, format: uri, description: 上游公开 HTTPS 服务地址 }
+        credentials:
+          type: array
+          items:
+            type: object
+            required: [id, label, endpointId]
+            properties:
+              id: { type: string }
+              label: { type: string }
+              endpointId: { type: string }
+              configured: { type: boolean, readOnly: true }
+              disabled: { type: boolean }
+        upstreamModels:
+          type: array
+          maxItems: 128
+          description: 由当前供应商维护并供映射引用的上游模型。同一凭据下的上游模型 ID 唯一。
+          items: { $ref: '#/components/schemas/OfficialUpstreamModel' }
+    OfficialUpstreamModel:
+      type: object
+      required: [id, endpointId, credentialId, upstreamModel, prices]
+      properties:
+        id: { type: string, description: 当前供应商内唯一的上游配置 ID }
+        endpointId: { type: string }
+        credentialId: { type: string, description: 当前供应商绑定至该地址的凭据 ID }
+        upstreamModel: { type: string, description: 上游服务使用的原始模型 ID }
+        maxInFlight:
+          type: integer
+          minimum: 0
+          maximum: 10000
+          default: 16
+          description: 此来源下的路由及验证请求共享的最大并发数。与来源的地址、凭据和上游模型 ID 一致的旧独立路由也使用此额度。省略或填写 0 时使用 16。
+        prices:
+          type: array
+          maxItems: 128
+          items: { $ref: '#/components/schemas/OfficialUpstreamPrice' }
+    OfficialModelRoute:
+      type: object
+      required:
+        [id, channelId, endpointId, credentialId, upstreamModel, capabilities, maxInFlight, prices]
+      properties:
+        id: { type: string }
+        channelId: { type: string }
+        endpointId: { type: string }
+        credentialId: { type: string }
+        upstreamModel: { type: string }
+        upstreamSourceId:
+          type: string
+          description: 引用同一供应商的上游配置。地址、凭据和模型 ID 必须一致。引用时上游成本取自该配置。
+        capabilities:
+          type: array
+          items: { $ref: '#/components/schemas/OfficialCapability' }
+        maxInFlight:
+          type: integer
+          minimum: 0
+          description: 独立路由最大并发。绑定匹配已登记的上游配置时使用来源的共享并发。
+        prices:
+          type: array
+          description: 路由独立保存的上游价格。仅在未引用上游配置时用于路由选择和结算。
+          items: { $ref: '#/components/schemas/OfficialUpstreamPrice' }
+        disabled: { type: boolean }
+    OfficialModelCard:
+      type: object
+      required: [id, displayName, enabled, maxOutputTokens, capabilities, prices]
+      properties:
+        id: { type: string }
+        displayName: { type: string }
+        enabled: { type: boolean }
+        default: { type: boolean }
+        maxOutputTokens: { type: integer, minimum: 0 }
+        contextTokens:
+          type: integer
+          minimum: 1
+          maximum: 4194304
+          description: 供应商声明的总上下文窗口，单位为 Token，包含输入与输出。未配置时省略。
+        capabilities:
+          type: array
+          items: { $ref: '#/components/schemas/OfficialCapability' }
+        prices:
+          type: array
+          items: { $ref: '#/components/schemas/OfficialPointsPrice' }
+    OfficialConfiguration:
+      type: object
+      required: [revision, channels, models]
+      properties:
+        revision: { type: integer, format: int64, minimum: 0 }
+        channels:
+          type: array
+          items: { $ref: '#/components/schemas/OfficialChannel' }
+        models:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/OfficialModelCard'
+              - type: object
+                required: [routes]
+                properties:
+                  routes:
+                    type: array
+                    items: { $ref: '#/components/schemas/OfficialModelRoute' }
+        health:
+          type: array
+          readOnly: true
+          items:
+            type: object
+            properties:
+              routeId: { type: string }
+              state: { type: string, enum: [untested, closed, open, half_open] }
+              successRate:
+                type: number
+                minimum: 0
+                maximum: 1
+                description: runtimeObserved 为 true 时表示当前网关进程内该链路版本的线上调用成功比例。
+              remainingCapacity: { type: integer, minimum: 0 }
+              firstTokenMs:
+                type: integer
+                minimum: 0
+                description: firstTokenObserved 为 true 时表示观测到的响应毫秒数。流式取首个事件，其他请求取完成响应的时间。
+              runtimeObserved:
+                type: boolean
+                description: 启用的链路已观测到线上调用结果。缺省、false 或只有能力测试时，成功率暂无数据。
+              firstTokenObserved:
+                type: boolean
+                description: 启用的链路已有响应延迟样本。缺省或 false 时，响应延迟暂无数据。
+              lastError: { type: string }
+              verifiedCapabilities:
+                type: array
+                items: { $ref: '#/components/schemas/OfficialCapability' }
+    OfficialInvocationInput:
+      type: object
+      required: [model, capability, input]
+      properties:
+        model: { type: string }
+        capability: { $ref: '#/components/schemas/OfficialCapability' }
+        stream: { type: boolean, default: false }
+        input:
+          type: object
+          description: |
+            对话支持现有 messages、tools、tool_choice、functions、max_tokens 和 temperature；媒体操作使用文本或附件。
+            MiniMax-H3 视频生成仅用非空 text（最多 7000 字符）、可选 video，以及图生视频的一张 JPEG、PNG 或 WebP 首帧。
+          properties:
+            messages: { type: array, items: { type: object } }
+            tools: { type: array, items: { type: object } }
+            tool_choice: {}
+            functions: { type: array, items: { type: object } }
+            max_tokens: { type: integer, minimum: 0 }
+            temperature: { type: number, minimum: 0, maximum: 2 }
+            text: { type: string }
+            voice: { type: string }
+            video: { $ref: '#/components/schemas/OfficialVideoOptions' }
+            attachments:
+              type: array
+              maxItems: 4
+              items:
+                type: object
+                required: [name, mimeType, data]
+                properties:
+                  name: { type: string }
+                  mimeType: { type: string }
+                  data: { type: string, format: byte }
+    OfficialInvocationState:
+      type: object
+      required: [id, model, capability, status]
+      properties:
+        id: { type: string }
+        model: { type: string }
+        capability: { $ref: '#/components/schemas/OfficialCapability' }
+        status: { type: string, enum: [running, completed, failed] }
+        result:
+          type: object
+          description: video_generation 成功时返回 OfficialVideoClip。网关交付 MP4 字节，不透传供应商下载链接。
+          properties:
+            video: { $ref: '#/components/schemas/OfficialVideoMetadata' }
+        usage:
+          type: object
+          additionalProperties: { type: number }
+        pointsMicros: { type: integer, format: int64 }
+        error: { $ref: '#/components/schemas/Error' }
+
+    OfficialVideoOptions:
+      type: object
+      additionalProperties: false
+      description: MiniMax H3 视频生成参数。视频按实际交付时长和分辨率计量。
+      properties:
+        durationSeconds: { type: integer, minimum: 4, maximum: 15, default: 5 }
+        resolution: { type: string, enum: [768P, 2K], default: 768P }
+        aspectRatio:
+          type: string
+          enum: ['21:9', '16:9', '4:3', '1:1', '3:4', '9:16', adaptive]
+          description: 文生视频默认 16:9，只允许固定比例。带一张首帧时使用 adaptive，省略则默认 adaptive。
+        generateAudio: { type: boolean }
+
+    OfficialVideoMetadata:
+      type: object
+      required: [durationSeconds, resolution, aspectRatio]
+      properties:
+        durationSeconds: { type: integer, minimum: 4, maximum: 15 }
+        resolution: { type: string, enum: [768P, 2K] }
+        aspectRatio: { type: string, enum: ['21:9', '16:9', '4:3', '1:1', '3:4', '9:16'] }
+
+    OfficialVideoClip:
+      type: object
+      required: [mediaType, data, video]
+      properties:
+        mediaType: { type: string, enum: [video/mp4] }
+        data:
+          type: string
+          format: byte
+          description: 经过网关校验的 MP4 原始字节经 Base64 编码。原始文件最大 22 MiB。
+        video: { $ref: '#/components/schemas/OfficialVideoMetadata' }
+    ModelAdapterCatalog:
+      type: object
+      additionalProperties: false
+      required: [providers, models]
+      properties:
+        providers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id]
+            properties:
+              id:
+                type: string
+        models:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelAdapter'
+    ModelAdapter:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - displayName
+        - providerId
+        - upstreamModel
+        - maxOutputTokens
+        - maxTokensField
+        - temperatureMode
+        - inputMicrosPer1K
+        - outputMicrosPer1K
+      properties:
+        id:
+          type: string
+          readOnly: true
+          pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$'
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: 去除首尾空白后，UTF-8 最多 128 字节。
+        providerId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        upstreamModel:
+          type: string
+          pattern: '^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,191}$'
+        maxOutputTokens:
+          type: integer
+          minimum: 1
+          maximum: 1048576
+        maxTokensField:
+          type: string
+          enum: [max_tokens, max_completion_tokens]
+        temperatureMode:
+          type: string
+          enum: [request, default, omit]
+          description: request 使用调用方传值，default 在缺值时使用默认，omit 从供应商请求中移除。
+        defaultTemperature:
+          type: number
+          minimum: 0
+          maximum: 2
+          description: temperatureMode 为 default 时必填。
+        inputMicrosPer1K:
+          $ref: '#/components/schemas/ModelAdapterRate'
+        outputMicrosPer1K:
+          $ref: '#/components/schemas/ModelAdapterRate'
+        upstreamInputMicrosPer1K:
+          $ref: '#/components/schemas/ModelAdapterRate'
+        upstreamOutputMicrosPer1K:
+          $ref: '#/components/schemas/ModelAdapterRate'
+    ModelAdapterRate:
+      type: integer
+      format: int64
+      minimum: 0
+      maximum: 100000000
+      description: 每千 token 的货币微单位价格。
+
+    PortalModel:
+      type: object
+      additionalProperties: false
+      required: [id, displayName, currency, inputMicrosPer1K, outputMicrosPer1K]
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        currency:
+          type: string
+        inputMicrosPer1K:
+          type: integer
+          format: int64
+          minimum: 0
+        outputMicrosPer1K:
+          type: integer
+          format: int64
+          minimum: 0
+        official:
+          type: boolean
+        default:
+          type: boolean
+
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          example: ok
+
+    Ready:
+      type: object
+      required: [status, models, upstreams]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded]
+        models:
+          type: integer
+        upstreams:
+          type: integer
+
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: invalid_request
+        message:
+          type: string
+        trace_id:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+
+    Message:
+      type: object
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [system, user, assistant]
+        content:
+          type: string
+
+    StreamOptions:
+      type: object
+      properties:
+        include_usage:
+          type: boolean
+
+    ChatRequest:
+      type: object
+      required: [model, messages]
+      properties:
+        model:
+          type: string
+          description: 逻辑模型 ID，例如 deos-fast
+        messages:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/Message'
+        tools:
+          type: array
+          description: 当前不支持工具调用；提供时返回 400 tool_calls_unsupported
+          items: {}
+        tool_choice:
+          type: object
+          description: 当前不支持工具调用；提供时返回 400 tool_calls_unsupported
+        functions:
+          type: array
+          description: 当前不支持 function calling；提供时返回 400 tool_calls_unsupported
+          items: {}
+        temperature:
+          type: number
+          minimum: 0
+          maximum: 2
+        max_tokens:
+          type: integer
+          minimum: 0
+        stream:
+          type: boolean
+          default: false
+        stream_options:
+          $ref: '#/components/schemas/StreamOptions'
+        user:
+          type: string
+
+    Usage:
+      type: object
+      required: [prompt_tokens, completion_tokens, total_tokens]
+      properties:
+        prompt_tokens:
+          type: integer
+        completion_tokens:
+          type: integer
+        total_tokens:
+          type: integer
+
+    DeosMeta:
+      type: object
+      required:
+        - trace_id
+        - org_id
+        - requested_model
+        - upstream
+        - upstream_model
+        - attempts
+        - latency_ms
+        - usage
+        - cost_micros
+        - currency
+        - streamed
+      properties:
+        trace_id:
+          type: string
+        org_id:
+          type: string
+        app_id:
+          type: string
+        agent_id:
+          type: string
+        run_id:
+          type: string
+        requested_model:
+          type: string
+        upstream:
+          type: string
+        upstream_model:
+          type: string
+        upstream_request_id:
+          type: string
+          description: 上游返回的请求 ID，用于供应商账单对账
+        attempts:
+          type: integer
+        latency_ms:
+          type: integer
+          format: int64
+        usage:
+          $ref: '#/components/schemas/Usage'
+        cost_micros:
+          type: integer
+          format: int64
+        upstream_cost_micros:
+          type: integer
+          format: int64
+          description: 按候选上游成本价计算的调用成本；仅在配置了上游价格时返回
+        margin_micros:
+          type: integer
+          format: int64
+        margin_percent:
+          type: number
+          description: 单次请求毛利率（0-100）
+        safety:
+          $ref: '#/components/schemas/SafetyMeta'
+        reserved_micros:
+          type: integer
+          format: int64
+          description: 请求前冻结的额度；结算时按实际成本多退少补。
+        currency:
+          type: string
+          example: CNY
+        streamed:
+          type: boolean
+        offline:
+          type: boolean
+          description: 离线模式为 true；此时只允许 localhost/私有 IP 上游
+        watermark:
+          type: string
+          description: 输出水印文本；仅在水印启用时返回
+
+    SafetyMeta:
+      type: object
+      properties:
+        input_redactions:
+          type: integer
+          description: 输入中被脱敏的 PII 数量
+        output_redactions:
+          type: integer
+          description: 输出中被脱敏的 PII 数量
+        prompt_injection:
+          type: boolean
+          description: monitor 模式下检测到 Prompt 注入时为 true
+        prompt_injection_matches:
+          type: integer
+          description: 命中的注入模式数量（不返回用户内容）
+
+    ChatChoice:
+      type: object
+      required: [index, message, finish_reason]
+      properties:
+        index:
+          type: integer
+        message:
+          $ref: '#/components/schemas/Message'
+        finish_reason:
+          type: string
+          nullable: true
+
+    ChatCompletion:
+      type: object
+      required: [id, object, created, model, choices, usage]
+      properties:
+        id:
+          type: string
+        object:
+          type: string
+          enum: [chat.completion]
+        created:
+          type: integer
+          format: int64
+        model:
+          type: string
+        choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatChoice'
+        usage:
+          $ref: '#/components/schemas/Usage'
+        deos:
+          $ref: '#/components/schemas/DeosMeta'
+
+    Delta:
+      type: object
+      properties:
+        role:
+          type: string
+        content:
+          type: string
+
+    ChunkChoice:
+      type: object
+      required: [index, delta]
+      properties:
+        index:
+          type: integer
+        delta:
+          $ref: '#/components/schemas/Delta'
+        finish_reason:
+          type: string
+          nullable: true
+
+    ChatCompletionChunk:
+      type: object
+      required: [id, object, created, model, choices]
+      properties:
+        id:
+          type: string
+        object:
+          type: string
+          enum: [chat.completion.chunk]
+        created:
+          type: integer
+          format: int64
+        model:
+          type: string
+        choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChunkChoice'
+        usage:
+          $ref: '#/components/schemas/Usage'
+
+    ModelInfo:
+      type: object
+      required:
+        - id
+        - display_name
+        - currency
+        - input_micros_per_1k
+        - output_micros_per_1k
+        - candidates
+      properties:
+        id:
+          type: string
+        display_name:
+          type: string
+        max_output_tokens:
+          type: integer
+        currency:
+          type: string
+        input_micros_per_1k:
+          type: integer
+          format: int64
+        output_micros_per_1k:
+          type: integer
+          format: int64
+        candidates:
+          type: array
+          items:
+            type: string
+          description: 已启用的上游 ID，按回退顺序
+
+    ModelEntry:
+      type: object
+      required: [id, object, owned_by, deos]
+      properties:
+        id:
+          type: string
+        object:
+          type: string
+          enum: [model]
+        owned_by:
+          type: string
+        deos:
+          $ref: '#/components/schemas/ModelInfo'
+
+    ModelList:
+      type: object
+      required: [object, data]
+      properties:
+        object:
+          type: string
+          enum: [list]
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelEntry'

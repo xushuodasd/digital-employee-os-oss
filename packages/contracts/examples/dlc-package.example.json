@@ -1,0 +1,44 @@
+{
+  "format": "qiyao.dlc/1",
+  "manifest": {
+    "schemaVersion": 1,
+    "id": "deos.example-briefing",
+    "version": "0.1.0",
+    "name": "示例简报套件",
+    "description": "用于校验 DLC 包与清单契约的最小示例。",
+    "publisher": "deos",
+    "license": "AGPL-3.0-only",
+    "compatibility": {
+      "minQiyaoVersion": "0.20.2",
+      "sdkMajor": 1,
+      "requiredCapabilities": [],
+      "optionalCapabilities": []
+    },
+    "entrypoints": ["briefing"],
+    "content": [
+      {
+        "id": "briefing",
+        "kind": "workflow",
+        "path": "workflows/briefing.json"
+      }
+    ],
+    "dependencies": [],
+    "permissions": [
+      {
+        "action": "read",
+        "resource": "file",
+        "scope": "workspace",
+        "execution": "desktop",
+        "destination": "local"
+      }
+    ],
+    "dataVersion": 1
+  },
+  "files": [
+    {
+      "path": "workflows/briefing.json",
+      "sha256": "7adac5f18526f9805d9aa84738e8122fc96ab5cf8821fe3ebc240a09793d5f67",
+      "data": "ewogICJmb3JtYXQiOiAicWl5YW8ud29ya2Zsb3ciLAogICJ2ZXJzaW9uIjogMSwKICAid29ya2Zsb3ciOiB7CiAgICAibmFtZSI6ICLlrqLmiLfot5/ov5vnuqropoEiLAogICAgImZsb3dNb2RlIjogImNoYXQiLAogICAgImdyYXBoIjogewogICAgICAibm9kZXMiOiBbXSwKICAgICAgImVkZ2VzIjogW10KICAgIH0KICB9Cn0K"
+    }
+  ]
+}

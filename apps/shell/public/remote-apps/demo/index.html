@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:"
+    />
+    <title>远程演示</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b1220;
+        --panel: rgba(255, 255, 255, 0.06);
+        --line: rgba(255, 255, 255, 0.14);
+        --text: #e8eef8;
+        --muted: #9aa7bd;
+        --accent: #64d2ff;
+        --ok: #7ee2b8;
+        --warn: #ffcf7a;
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+        --bg: #f4f7fb;
+        --panel: rgba(15, 23, 42, 0.05);
+        --line: rgba(15, 23, 42, 0.12);
+        --text: #0f172a;
+        --muted: #5b677a;
+        --accent: #007aff;
+        --ok: #0f7a52;
+        --warn: #8a5a00;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        padding: 28px;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          14px/1.6 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        max-width: 680px;
+        margin: 0 auto;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 22px;
+      }
+      p {
+        margin: 0 0 16px;
+        color: var(--muted);
+      }
+      .panel {
+        padding: 16px;
+        margin: 12px 0;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--panel);
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      button {
+        padding: 8px 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--text);
+        font: inherit;
+        cursor: pointer;
+      }
+      button.primary {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 4px 14px;
+        margin: 0;
+      }
+      dt {
+        color: var(--muted);
+      }
+      dd {
+        margin: 0;
+        font-family: ui-monospace, Consolas, monospace;
+        word-break: break-all;
+      }
+      #log {
+        margin: 0;
+        padding: 12px;
+        max-height: 180px;
+        overflow: auto;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.22);
+        font:
+          12px/1.5 ui-monospace,
+          Consolas,
+          monospace;
+        white-space: pre-wrap;
+      }
+      .state {
+        font-weight: 600;
+      }
+      .state[data-status='ready'] {
+        color: var(--ok);
+      }
+      .state[data-status='loading'] {
+        color: var(--warn);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>远程演示</h1>
+      <p>这个页面运行在 OS 桌面的沙箱 iframe 中，只能通过约定的消息桥访问宿主能力。</p>
+
+      <section class="panel">
+        <div class="row">
+          <span class="state" id="state" data-status="loading">等待宿主握手…</span>
+        </div>
+        <dl>
+          <dt>应用 ID</dt>
+          <dd id="app-id">—</dd>
+          <dt>来源</dt>
+          <dd id="origin">—</dd>
+          <dt>授权</dt>
+          <dd id="permissions">—</dd>
+          <dt>主题</dt>
+          <dd id="theme">—</dd>
+        </dl>
+      </section>
+
+      <section class="panel">
+        <div class="row">
+          <button class="primary" id="notify" disabled>发送通知</button>
+          <button id="isolation" disabled>尝试读取父页面</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <strong>日志</strong>
+        <pre id="log">（暂无）</pre>
+      </section>
+    </main>
+
+    <script>
+      const state = document.querySelector('#state');
+      const appId = document.querySelector('#app-id');
+      const origin = document.querySelector('#origin');
+      const permissions = document.querySelector('#permissions');
+      const theme = document.querySelector('#theme');
+      const log = document.querySelector('#log');
+      const notify = document.querySelector('#notify');
+      const isolation = document.querySelector('#isolation');
+      let nonce = null;
+      let pending = new Map();
+
+      function writeLog(line) {
+        const stamp = new Date().toLocaleTimeString();
+        log.textContent = log.textContent === '（暂无）' ? '' : log.textContent;
+        log.textContent += `[${stamp}] ${line}\n`;
+        log.scrollTop = log.scrollHeight;
+      }
+
+      function request(method, params) {
+        return new Promise((resolve, reject) => {
+          if (!nonce) {
+            reject(new Error('尚未完成握手'));
+            return;
+          }
+          const id = crypto.randomUUID();
+          pending.set(id, { resolve, reject });
+          window.parent.postMessage({ type: 'deos.request', nonce, id, method, params }, '*');
+          setTimeout(() => {
+            if (pending.delete(id)) reject(new Error('请求超时'));
+          }, 5000);
+        });
+      }
+
+      window.addEventListener('message', (event) => {
+        if (event.source !== window.parent || !event.data || typeof event.data !== 'object') return;
+        const message = event.data;
+        if (message.type === 'deos.handshake') {
+          nonce = message.nonce;
+          appId.textContent = message.appId;
+          origin.textContent = location.origin;
+          permissions.textContent =
+            Array.isArray(message.permissions) && message.permissions.length
+              ? message.permissions.join('、')
+              : '无';
+          theme.textContent = message.theme === 'light' ? '浅色' : '深色';
+          document.documentElement.dataset.theme = message.theme === 'light' ? 'light' : 'dark';
+          state.textContent = '已连接宿主';
+          state.dataset.status = 'ready';
+          notify.disabled = !message.permissions.includes('host.notify');
+          isolation.disabled = false;
+          window.parent.postMessage({ type: 'deos.ready', nonce }, '*');
+          writeLog('收到宿主握手，已回复 ready');
+          return;
+        }
+        if (message.type === 'deos.event' && message.event === 'theme' && message.nonce === nonce) {
+          document.documentElement.dataset.theme = message.theme === 'light' ? 'light' : 'dark';
+          theme.textContent = message.theme === 'light' ? '浅色' : '深色';
+          return;
+        }
+        if (message.type === 'deos.response' && message.nonce === nonce) {
+          const entry = pending.get(message.id);
+          if (!entry) return;
+          pending.delete(message.id);
+          if (message.ok) entry.resolve(message.result);
+          else entry.reject(new Error(message.error || '请求失败'));
+        }
+      });
+
+      notify.addEventListener('click', async () => {
+        try {
+          await request('host.notify', {
+            title: '远程演示',
+            body: '这条通知由沙箱中的远程应用通过权限桥发出。',
+          });
+          writeLog('host.notify 成功，宿主已显示通知');
+        } catch (error) {
+          writeLog(`host.notify 失败：${error.message}`);
+        }
+      });
+
+      isolation.addEventListener('click', () => {
+        const checks = [];
+        const attempt = (label, fn) => {
+          try {
+            fn();
+            checks.push(`${label}：可以访问（异常）`);
+          } catch (error) {
+            checks.push(`${label}：已阻止（${error.name}）`);
+          }
+        };
+        attempt('父页面 DOM', () => window.parent.document.body);
+        attempt('父页面存储', () => window.parent.localStorage.getItem('deos.session.v1'));
+        attempt('本文档 cookie', () => {
+          const value = document.cookie;
+          if (value) throw new Error('cookie 可读');
+          checks.push('本文档 cookie：空');
+          return;
+        });
+        attempt('本文档存储', () => window.localStorage.getItem('probe'));
+        for (const line of checks) writeLog(line);
+      });
+    </script>
+  </body>
+</html>

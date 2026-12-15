@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://deos.local/schemas/ai-action.schema.json",
+  "title": "AIAction",
+  "description": "应用暴露给数字员工的结构化动作。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "description", "inputSchema", "riskLevel"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "inputSchema": {
+      "type": "object"
+    },
+    "outputSchema": {
+      "type": "object"
+    },
+    "riskLevel": {
+      "type": "string",
+      "enum": ["L0", "L1", "L2", "L3"]
+    },
+    "approvalRequired": {
+      "type": "boolean"
+    }
+  }
+}

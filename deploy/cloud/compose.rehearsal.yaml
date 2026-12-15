@@ -1,0 +1,13 @@
+services:
+  web:
+    ports: !reset []
+
+networks:
+  backend:
+    internal: true
+  frontend:
+    internal: true
+  egress:
+    internal: true
+  node:
+    internal: true

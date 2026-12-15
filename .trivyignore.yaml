@@ -1,0 +1,33 @@
+vulnerabilities:
+  - id: CVE-2026-78661
+    paths:
+      - 'usr/local/lib/deos/workspace-runtime/nerdctl'
+      - 'usr/local/lib/deos/workspace-runtime/cni/*'
+    statement: >-
+      命中的是上游构建的 nerdctl 与 CNI 静态二进制内嵌的 golang.org/x/net。两者按发布版本
+      和 SHA-256 固定，只能在升级发布版本时随之更新；本仓库无法单独替换其依赖。
+    expired_at: '2027-03-01T00:00:00Z'
+  - id: CVE-2026-78669
+    paths:
+      - 'usr/local/lib/deos/workspace-runtime/nerdctl'
+      - 'usr/local/lib/deos/workspace-runtime/cni/*'
+    statement: >-
+      命中的是上游构建的 nerdctl 与 CNI 静态二进制内嵌的 golang.org/x/net。两者按发布版本
+      和 SHA-256 固定，只能在升级发布版本时随之更新；本仓库无法单独替换其依赖。
+    expired_at: '2027-03-01T00:00:00Z'
+misconfigurations:
+  - id: DS-0002
+    paths:
+      - 'local/qiyao-ai-worker.Dockerfile'
+      - 'deploy/local/qiyao-ai-worker.Dockerfile'
+    statement: >-
+      该镜像仅用于本地 Docker Desktop 的七曜 AI worker 开发栈，需以 root 写入
+      开发挂载的工作区与缓存；生产服务镜像使用 deploy/cloud/services.Dockerfile，
+      不包含该文件。
+  - id: DS-0002
+    paths:
+      - 'deploy/images/postgres-hardened.Dockerfile'
+      - 'images/postgres-hardened.Dockerfile'
+    statement: >-
+      官方 postgres 镜像的入口脚本必须以 root 启动，先创建/修正数据目录，再用 gosu 降权到 postgres 运行数据库；
+      这是上游镜像的设计，不是遗漏 USER。该镜像不包含业务代码，gosu 已用 Go 1.27.5 从源码重建并通过 Trivy 漏洞扫描。

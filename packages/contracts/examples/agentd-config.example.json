@@ -1,0 +1,31 @@
+{
+  "tenantId": "00000000-0000-0000-0000-000000000001",
+  "employeeSet": "default",
+  "httpAddr": "127.0.0.1:18081",
+  "cacheDir": "./.agentd-cache",
+  "tenantToken": {
+    "expiresAt": "2026-12-31T00:00:00Z"
+  },
+  "employees": [
+    {
+      "id": "bid-analyst",
+      "name": "标讯分析师",
+      "description": "从标讯中提取商机并生成摘要",
+      "skills": ["bid-summary", "bid-scoring"]
+    }
+  ],
+  "skills": [
+    {
+      "id": "bid-summary",
+      "name": "标讯摘要",
+      "description": "生成标讯要点摘要",
+      "prompt": "你是一名招投标分析师，请提炼公告中的采购人、预算、截止时间与关键资格要求。"
+    },
+    {
+      "id": "bid-scoring",
+      "name": "标讯评分",
+      "description": "按租户画像给出跟进优先级",
+      "prompt": "根据区域、预算与关键词匹配度为标讯打 1-5 分，并说明理由。"
+    }
+  ]
+}

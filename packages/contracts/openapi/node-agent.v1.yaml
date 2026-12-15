@@ -1,0 +1,1101 @@
+openapi: 3.0.3
+info:
+  title: DEOS Node Agent API
+  version: 2.0.0
+  description: |
+    M5.1 契约：单计算节点上的租户工作负载运行时。
+    节点代理负责工作负载的启动、停止、休眠（SIGSTOP）、唤醒（SIGCONT）、健康检查、
+    崩溃重启、内存上限保护、状态持久化与重启恢复，以及节点容量（默认 4C8G / 40 工作负载）准入。
+    M5.3 起支持 Linux cgroup v2 硬限制（memory.max、memory.swap.max、pids.max、cpu.max），
+    进程后端在所有平台可用；cgroup 模式为 off/auto/enforce，auto 在缺少 cgroup v2 时降级为 RSS 采样。
+    M5.4 起支持 OCI 容器后端（NODE_RUNTIME_BACKEND=nerdctl）：通过 container 规格下发镜像、挂载、
+    网络与只读根文件系统，运行时负责内存/CPU/pids 限制；容器退出由轮询 detect，节点重启后按 desired 状态重建。
+    工作区按需运行使用工作区代次防止延迟请求覆盖更新的启停决定。启用前需更新节点和所有管理该节点工作区的控制面。
+    所有接口均为服务间接口，使用 INTERNAL_API_TOKEN；审计与租户归属由 orgId 字段强制。
+    1.6.0 起工作负载、PTY、AI 引擎和 Web 入口要求非空 orgId（400 ORG_REQUIRED），
+    运行时默认 nerdctl 后端；进程后端仅在显式设置 NODE_ALLOW_HOST_EXEC=true 时可用。
+    交互终端与 nerdctl exec 客户端进程使用最小化宿主环境，不继承 INTERNAL_API_TOKEN 等主机密钥。
+    1.7.0 将交互终端 WebSocket（GET /v1/workloads/{id}/pty）纳入契约。
+    2.0.0 将工作负载路由的 orgId 查询参数改为必填，并放宽 container/network 响应枚举。
+servers:
+  - url: http://localhost:8083
+security:
+  - internalToken: []
+
+paths:
+  /healthz:
+    get:
+      operationId: healthz
+      security: []
+      responses:
+        '200':
+          description: 进程存活
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
+  /readyz:
+    get:
+      operationId: readyz
+      security: []
+      responses:
+        '200':
+          description: 节点代理可接收请求
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
+  /v1/node:
+    get:
+      operationId: getNode
+      summary: 节点容量与当前用量
+      responses:
+        '200':
+          description: 节点信息
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NodeInfo'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /v1/metrics:
+    get:
+      operationId: getMetrics
+      summary: 节点与工作负载指标（含冷启 P50/P95）
+      responses:
+        '200':
+          description: 指标
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Metrics'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /v1/workloads:
+    get:
+      operationId: listWorkloads
+      summary: 列出指定租户的工作负载
+      parameters:
+        - $ref: '#/components/parameters/OrgQueryRequired'
+      responses:
+        '200':
+          description: 工作负载列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkloadList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      operationId: createWorkload
+      summary: 注册并启动一个租户工作负载
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceGeneration'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkloadSpec'
+      responses:
+        '201':
+          description: 已启动
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkloadView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /v1/workloads/{id}:
+    parameters:
+      - $ref: '#/components/parameters/WorkloadId'
+    get:
+      operationId: getWorkload
+      summary: 查询单个工作负载
+      parameters:
+        - $ref: '#/components/parameters/OrgQueryRequired'
+      responses:
+        '200':
+          description: 工作负载
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkloadView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteWorkload
+      summary: 删除工作负载记录（先停止）
+      parameters:
+        - $ref: '#/components/parameters/OrgQueryRequired'
+        - $ref: '#/components/parameters/WorkspaceGeneration'
+      responses:
+        '204':
+          description: 已删除
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /v1/workloads/{id}/pty:
+    parameters:
+      - $ref: '#/components/parameters/WorkloadId'
+    get:
+      operationId: workloadPTY
+      summary: 打开工作负载的交互式终端（WebSocket）
+      description: |
+        仅服务间调用，要求内部令牌和非空 orgId 查询参数；缺失或仅空白 orgId 返回 400 ORG_REQUIRED。
+        握手必须是 WebSocket 升级，并携带 `Upgrade: websocket`、`Connection: Upgrade`、
+        `Sec-WebSocket-Key` 与 `Sec-WebSocket-Version: 13`。升级成功后：
+        - 客户端二进制帧写入 PTY 标准输入；
+        - 服务端二进制帧返回 PTY 输出；
+        - 客户端文本帧 `{"type":"resize","cols":<1-512>,"rows":<1-512>}` 调整终端大小；
+        - PTY 进程退出时服务端发送文本帧 `{"type":"exit"}`，随后关闭连接。
+      parameters:
+        - $ref: '#/components/parameters/OrgQueryRequired'
+      responses:
+        '101':
+          description: WebSocket 已升级；使用二进制帧传输 PTY 输入输出，文本帧承载 resize 与 exit 控制消息。
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/workloads/{id}/workspace-generation:
+    put:
+      operationId: publishWorkspaceGeneration
+      summary: 保存工作区的最新启停代次
+      description: |
+        工作负载无需已存在。节点以租户和稳定工作负载 ID 持久化代次，删除工作负载后仍保留。
+        控制面在查询节点状态前提交代次，并在本轮创建、启动、停止和删除调用中携带同一代次。
+        低于已保存代次的请求返回 WORKSPACE_GENERATION_SUPERSEDED。工作负载一旦保存过代次，未提供代次的生命周期修改返回 WORKSPACE_GENERATION_REQUIRED。
+      parameters:
+        - $ref: '#/components/parameters/WorkloadId'
+        - $ref: '#/components/parameters/OrgQueryRequired'
+        - name: X-Deos-Workspace-Generation
+          in: header
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+      responses:
+        '204':
+          description: 已保存该代次
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /v1/workloads/{id}/ai-engine:
+    parameters:
+      - $ref: '#/components/parameters/WorkloadId'
+    get:
+      operationId: openWorkloadAIEngine
+      summary: 在工作区容器内启动按工作区隔离的 AI 引擎
+      description: |
+        仅服务间调用。该接口是 WebSocket 升级，握手必须使用 GET；没有 POST 形式。
+        第一条二进制帧承载可信引擎源码，后续二进制帧为 stdin/stdout。文本帧返回
+        `{"type":"exit"}` 或 `{"type":"error","code":"engine_unavailable"}`。
+        镜像缺少 `node` 或引擎未产生任何输出时按不可用返回，控制面据此报告可重试的
+        引擎不可用错误。内部令牌不会交给引擎进程。
+      parameters:
+        - $ref: '#/components/parameters/OrgQueryRequired'
+        - name: X-Deos-Engine-Budget-Seconds
+          in: header
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 3600
+            default: 300
+      responses:
+        '101':
+          description: WebSocket 已升级
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /v1/workloads/{id}/web/{port}:
+    parameters:
+      - $ref: '#/components/parameters/WorkloadId'
+      - $ref: '#/components/parameters/OrgQueryRequired'
+      - $ref: '#/components/parameters/WebPort'
+    get:
+      operationId: proxyWorkloadWeb
+      summary: 将授权请求转发到运行中容器的一个端口
+      description: |
+        仅服务间调用。控制面已完成租户、所有权、工作区状态与端口白名单校验；
+        节点解析工作负载对应的容器地址并流式转发 HTTP（含 WebSocket 升级）。
+        任意方法均被接受，`/v1/workloads/{id}/web/{port}` 之后的路径原样传给容器应用。
+        内部令牌与平台 Cookie 不会转发给租户代码。
+      responses:
+        '200':
+          description: 容器应用响应（状态码、头与正文原样返回）
+        '400':
+          description: 缺少 orgId（ORG_REQUIRED）或端口不在 1024-65535 范围内
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: 工作负载未运行、容器没有可用的网络地址，或工作负载在请求期间被替换
+        '502':
+          description: 容器应用不可达或未在超时内响应
+
+  /v1/workloads/{id}/start:
+    post:
+      operationId: startWorkload
+      summary: 启动或重新启动工作负载
+      parameters:
+        - $ref: '#/components/parameters/WorkloadId'
+        - $ref: '#/components/parameters/OrgQueryRequired'
+        - $ref: '#/components/parameters/WorkspaceGeneration'
+      responses:
+        '200':
+          description: 已启动
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkloadView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /v1/workloads/{id}/stop:
+    post:
+      operationId: stopWorkload
+      summary: 优雅停止（SIGTERM，超时 SIGKILL）
+      parameters:
+        - $ref: '#/components/parameters/WorkloadId'
+        - $ref: '#/components/parameters/OrgQueryRequired'
+        - $ref: '#/components/parameters/WorkspaceGeneration'
+      responses:
+        '200':
+          description: 已停止
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkloadView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /v1/workloads/{id}/sleep:
+    post:
+      operationId: sleepWorkload
+      summary: 休眠（SIGSTOP，保留内存与状态）
+      parameters:
+        - $ref: '#/components/parameters/WorkloadId'
+        - $ref: '#/components/parameters/OrgQueryRequired'
+        - $ref: '#/components/parameters/WorkspaceGeneration'
+      responses:
+        '200':
+          description: 已休眠
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkloadView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /v1/workloads/{id}/wake:
+    post:
+      operationId: wakeWorkload
+      summary: 唤醒（SIGCONT）
+      parameters:
+        - $ref: '#/components/parameters/WorkloadId'
+        - $ref: '#/components/parameters/OrgQueryRequired'
+        - $ref: '#/components/parameters/WorkspaceGeneration'
+      responses:
+        '200':
+          description: 已唤醒
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkloadView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /v1/volumes:
+    post:
+      operationId: ensureVolume
+      summary: 创建或获取工作区持久卷
+      description: |
+        在 NODE_VOLUME_ROOT 下为工作区分配固定目录与项目 ID。
+        新卷默认使用 256 MiB 和 8192 个 inode。已有卷保留未指定的配额。
+        有 XFS 项目配额时启用硬配额，否则返回 quotaMode=soft，并由文件接口拒绝超额写入。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VolumeEnsureRequest'
+      responses:
+        '200':
+          description: 卷视图
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VolumeView'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /v1/volumes/{id}:
+    get:
+      operationId: getVolume
+      summary: 查询卷与用量
+      parameters:
+        - $ref: '#/components/parameters/WorkloadId'
+        - $ref: '#/components/parameters/OrgQuery'
+      responses:
+        '200':
+          description: 卷视图
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VolumeView'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/volumes/{id}/files:
+    get:
+      operationId: listVolumeFiles
+      summary: 列出卷内目录
+      parameters:
+        - $ref: '#/components/parameters/WorkloadId'
+        - $ref: '#/components/parameters/OrgQuery'
+        - name: path
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 目录项
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/VolumeFileEntry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      operationId: deleteVolumeFile
+      parameters:
+        - $ref: '#/components/parameters/WorkloadId'
+        - $ref: '#/components/parameters/OrgQuery'
+        - name: path
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: 已删除
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/volumes/{id}/files/mkdir:
+    post:
+      operationId: mkdirVolumeFile
+      parameters:
+        - $ref: '#/components/parameters/WorkloadId'
+        - $ref: '#/components/parameters/OrgQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path]
+              properties:
+                path:
+                  type: string
+      responses:
+        '204':
+          description: 已创建
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '507':
+          description: 配额不足
+
+  /v1/volumes/{id}/files/rename:
+    post:
+      operationId: renameVolumeFile
+      parameters:
+        - $ref: '#/components/parameters/WorkloadId'
+        - $ref: '#/components/parameters/OrgQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from, to]
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+      responses:
+        '204':
+          description: 已重命名
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/volumes/{id}/content:
+    parameters:
+      - $ref: '#/components/parameters/WorkloadId'
+      - $ref: '#/components/parameters/OrgQuery'
+      - name: path
+        in: query
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: downloadVolumeFile
+      responses:
+        '200':
+          description: 文件内容
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: uploadVolumeFile
+      parameters:
+        - name: If-None-Match
+          in: header
+          description: 设为 `*` 时仅在目标不存在时创建文件。省略时允许覆盖。 客户端应使用 POST 进行受保护的创建，以兼容旧服务版本。
+          schema:
+            type: string
+            enum: ['*']
+      responses:
+        '204':
+          description: 已写入
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '412':
+          description: 目标已存在，返回 FILE_EXISTS。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '507':
+          description: 配额不足
+    post:
+      operationId: createVolumeFile
+      parameters:
+        - name: If-None-Match
+          in: header
+          description: 可选的创建条件。即使省略此标头，POST 也只创建新文件。
+          schema:
+            type: string
+            enum: ['*']
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '204':
+          description: 已写入
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '412':
+          description: 目标已存在，返回 FILE_EXISTS。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '507':
+          description: 配额不足
+
+components:
+  securitySchemes:
+    internalToken:
+      type: apiKey
+      in: header
+      name: X-Deos-Internal-Token
+      description: 服务间令牌，由 INTERNAL_API_TOKEN 配置；也接受 Authorization Bearer。
+
+  parameters:
+    WorkloadId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+    OrgQuery:
+      name: orgId
+      in: query
+      required: false
+      description: 传入时校验租户归属，不匹配按 404 处理。
+      schema:
+        type: string
+    OrgQueryRequired:
+      name: orgId
+      in: query
+      required: true
+      description: 工作负载、PTY、AI 引擎和 Web 入口必须提供非空租户；缺失或仅空白返回 400 ORG_REQUIRED。
+      schema:
+        type: string
+        minLength: 1
+    WorkspaceGeneration:
+      name: X-Deos-Workspace-Generation
+      in: header
+      required: false
+      description: 工作区启停代次。提供时必须同时提供租户和稳定工作负载 ID；一旦保存过代次，该工作负载的修改必须提供代次。
+      schema:
+        type: integer
+        format: int64
+        minimum: 0
+    WebPort:
+      name: port
+      in: path
+      required: true
+      description: 容器内已注册的监听端口；1024-65535。
+      schema:
+        type: integer
+        minimum: 1024
+        maximum: 65535
+
+  responses:
+    Unauthorized:
+      description: 服务间令牌无效
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: 工作负载不存在或不属于该租户
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    BadRequest:
+      description: 请求校验失败；缺少或为空的 orgId 返回 ORG_REQUIRED。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: 状态冲突、容量不足、节点正在关闭、工作区代次缺失或已过时
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+        nodeId:
+          type: string
+        backend:
+          type: string
+
+    Error:
+      type: object
+      required: [code, message, traceId]
+      properties:
+        code:
+          type: string
+          example: CAPACITY_EXCEEDED
+        message:
+          type: string
+        traceId:
+          type: string
+
+    WorkloadSpec:
+      type: object
+      required: [orgId, command]
+      properties:
+        id:
+          type: string
+          description: 省略时由节点代理生成。
+        orgId:
+          type: string
+        appId:
+          type: string
+        command:
+          type: array
+          minItems: 0
+          items:
+            type: string
+          description: 进程后端的可执行文件与参数；容器后端作为镜像 entrypoint 的参数。容器后端可为空。
+        env:
+          type: object
+          additionalProperties:
+            type: string
+        workDir:
+          type: string
+        container:
+          $ref: '#/components/schemas/ContainerSpec'
+        memoryLimitMb:
+          type: integer
+          minimum: 1
+          description: 省略时使用节点默认值；超过节点内存或预留总量时拒绝。
+        cpuQuotaMillis:
+          type: integer
+          minimum: 0
+          maximum: 64000
+          default: 100
+          description: 每工作负载 CPU 配额（milliCPU）；默认 100 表示 0.1 CPU，计入节点 CPU 预留。
+        restartPolicy:
+          type: string
+          enum: [always, on-failure, never]
+          default: on-failure
+        maxRestarts:
+          type: integer
+          minimum: 0
+          maximum: 20
+          default: 3
+        healthCheck:
+          $ref: '#/components/schemas/HealthCheck'
+        labels:
+          type: object
+          additionalProperties:
+            type: string
+
+    HealthCheck:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [process, http]
+          default: process
+        url:
+          type: string
+          description: type=http 时必填；就绪前每 50ms 探测，超时按启动失败处理。
+        intervalSeconds:
+          type: integer
+          default: 2
+        timeoutSeconds:
+          type: integer
+          default: 1
+        failureThreshold:
+          type: integer
+          default: 3
+
+    ContainerMount:
+      type: object
+      required: [source, target]
+      properties:
+        source:
+          type: string
+        target:
+          type: string
+        readOnly:
+          type: boolean
+
+    ContainerSpec:
+      type: object
+      required: [image]
+      description: 仅在 NODE_RUNTIME_BACKEND=nerdctl 时使用；进程后端会拒绝该字段。
+      properties:
+        image:
+          type: string
+        network:
+          type: string
+          description: 共享网络名；isolated 策略下由节点按工作区分配 deos-ws-* 网络。
+          pattern: '^(host|none|bridge|deos-[a-z0-9][a-z0-9-]{0,31})$'
+        networkPolicy:
+          $ref: '#/components/schemas/NetworkPolicy'
+        readOnlyRootfs:
+          type: boolean
+        tmpfs:
+          type: array
+          maxItems: 8
+          items:
+            type: string
+        mounts:
+          type: array
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/ContainerMount'
+        user:
+          type: string
+        securityProfile:
+          type: string
+          enum: [isolated-program]
+          description: 使用固定的非根用户 65532:65532、只读根文件系统和隔离网络；出站为零，或仅为节点配置的单个 IPv4 /32 + TCP 端口。仅使用已导入的镜像，移除容器 capabilities 并禁止获取额外权限。
+        browserSnapshot:
+          type: boolean
+          description: 启用短时隔离浏览器配置。要求节点公布 browserSnapshots，使用固定非根用户、只读根文件系统、预先导入的镜像和受限临时目录。禁止宿主挂载，仅开放一个固定的 IPv4 TCP 目的地址及端口。
+
+    NetworkPolicy:
+      type: object
+      required: [mode]
+      description: isolated 为工作区分配独立 /30 网络并按 egress 白名单放行；shared 使用 deployment 提供的网络。
+      properties:
+        mode:
+          type: string
+          enum: [shared, isolated]
+        egress:
+          type: array
+          maxItems: 32
+          description: 空表示拒绝所有出站；DNS 不隐含放行。
+          items:
+            $ref: '#/components/schemas/EgressRule'
+
+    EgressRule:
+      type: object
+      required: [cidr, protocol]
+      properties:
+        cidr:
+          type: string
+          description: IPv4 CIDR。
+        protocol:
+          type: string
+          enum: [tcp, udp, any]
+        ports:
+          type: array
+          maxItems: 16
+          items:
+            type: integer
+            minimum: 1
+            maximum: 65535
+
+    WorkloadView:
+      type: object
+      required:
+        [
+          spec,
+          status,
+          desired,
+          ready,
+          restarts,
+          createdAt,
+          updatedAt,
+          coldStartMs,
+          rssBytes,
+          recovered,
+        ]
+      properties:
+        spec:
+          $ref: '#/components/schemas/WorkloadSpec'
+        status:
+          type: string
+          enum: [starting, running, sleeping, stopping, stopped, exited, crashed, oom]
+        desired:
+          type: string
+          enum: [running, sleeping, stopped]
+        pid:
+          type: integer
+        ready:
+          type: boolean
+        restarts:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        startedAt:
+          type: string
+          format: date-time
+        readyAt:
+          type: string
+          format: date-time
+        coldStartMs:
+          type: number
+        rssBytes:
+          type: integer
+          format: int64
+        lastExitCode:
+          type: integer
+        lastError:
+          type: string
+        recovered:
+          type: boolean
+        sleepSince:
+          type: string
+          format: date-time
+
+    WorkloadList:
+      type: object
+      required: [items, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkloadView'
+        total:
+          type: integer
+
+    Capacity:
+      type: object
+      required: [cpuMillis, memoryMb, maxWorkloads]
+      properties:
+        cpuMillis:
+          type: integer
+        memoryMb:
+          type: integer
+        maxWorkloads:
+          type: integer
+
+    Usage:
+      type: object
+      properties:
+        workloads:
+          type: integer
+        starting:
+          type: integer
+        running:
+          type: integer
+        sleeping:
+          type: integer
+        stopping:
+          type: integer
+        stopped:
+          type: integer
+        exited:
+          type: integer
+        crashed:
+          type: integer
+        oom:
+          type: integer
+        reservedMemoryMb:
+          type: integer
+        reservedCpuMillis:
+          type: integer
+        rssBytes:
+          type: integer
+          format: int64
+
+    NodeInfo:
+      type: object
+      required: [nodeId, backend, cgroupMode, cgroupActive, startedAt, capacity, usage]
+      properties:
+        nodeId:
+          type: string
+        backend:
+          type: string
+          enum: [exec, nerdctl]
+          example: exec
+        personalProgramSingleWriter:
+          type: boolean
+          description: 节点支持在个人程序的正式数据卷上限制单个写入实例。旧节点可能省略该字段。
+        workspaceGenerationFence:
+          type: boolean
+          description: 节点支持为交互工作区持久化启停代次并拒绝过时调用。旧节点可能省略该字段。
+        browserSnapshots:
+          type: boolean
+          description: 节点支持隔离浏览器快照负载。字段为 true 时才能创建该负载。
+        programAIEgress:
+          type: boolean
+          description: 节点支持为 isolated-program 程序放行与节点配置完全一致的单条 AI 出站规则（IPv4 /32 + TCP 端口）。字段为 true 时程序才能获得该出站；旧节点可能省略该字段。
+        cgroupMode:
+          type: string
+          enum: [off, auto, enforce]
+        cgroupActive:
+          type: boolean
+          description: cgroup v2 是否可用并已启用硬限制。
+        startedAt:
+          type: string
+          format: date-time
+        capacity:
+          $ref: '#/components/schemas/Capacity'
+        usage:
+          $ref: '#/components/schemas/Usage'
+
+    ColdStartStats:
+      type: object
+      required: [samples, p50Ms, p95Ms, maxMs]
+      properties:
+        samples:
+          type: integer
+        p50Ms:
+          type: number
+        p95Ms:
+          type: number
+        maxMs:
+          type: number
+
+    WorkloadMetric:
+      type: object
+      required: [id, orgId, status, restarts, rssBytes, coldStartMs, ready]
+      properties:
+        id:
+          type: string
+        orgId:
+          type: string
+        appId:
+          type: string
+        status:
+          type: string
+        pid:
+          type: integer
+        restarts:
+          type: integer
+        rssBytes:
+          type: integer
+          format: int64
+        coldStartMs:
+          type: number
+        ready:
+          type: boolean
+
+    Metrics:
+      type: object
+      required: [node, coldStart, workloads]
+      properties:
+        node:
+          $ref: '#/components/schemas/NodeInfo'
+        coldStart:
+          $ref: '#/components/schemas/ColdStartStats'
+        workloads:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkloadMetric'
+
+    VolumeEnsureRequest:
+      type: object
+      required: [id, orgId]
+      properties:
+        id:
+          type: string
+        orgId:
+          type: string
+        byteLimit:
+          type: integer
+          format: int64
+        inodeLimit:
+          type: integer
+          format: int64
+
+    VolumeUsage:
+      type: object
+      properties:
+        bytes:
+          type: integer
+          format: int64
+        inodes:
+          type: integer
+          format: int64
+        byteLimit:
+          type: integer
+          format: int64
+        inodeLimit:
+          type: integer
+          format: int64
+
+    VolumeView:
+      type: object
+      required: [id, orgId, path, byteLimit, inodeLimit, hardQuota, quotaMode, usage]
+      properties:
+        id:
+          type: string
+        orgId:
+          type: string
+        path:
+          type: string
+        projectId:
+          type: integer
+          format: int32
+        byteLimit:
+          type: integer
+          format: int64
+        inodeLimit:
+          type: integer
+          format: int64
+        hardQuota:
+          type: boolean
+        quotaMode:
+          type: string
+        usage:
+          $ref: '#/components/schemas/VolumeUsage'
+
+    VolumeFileEntry:
+      type: object
+      required: [name, path, isDir, size]
+      properties:
+        name:
+          type: string
+        path:
+          type: string
+        isDir:
+          type: boolean
+        size:
+          type: integer
+          format: int64
+        modTime:
+          type: string
+          format: date-time

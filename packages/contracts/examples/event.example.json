@@ -1,0 +1,12 @@
+{
+  "id": "evt_01J0M0EXAMPLE",
+  "type": "bid.matched",
+  "source": "bid-radar",
+  "tenantId": "org_demo",
+  "timestamp": "2026-11-23T10:00:00Z",
+  "traceId": "trace_m0_demo",
+  "data": {
+    "bidId": "bid_123",
+    "score": 0.92
+  }
+}

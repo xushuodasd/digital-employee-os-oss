@@ -1,0 +1,256 @@
+name: qiyao-local-dev
+
+x-local-service: &local-service
+  init: true
+  restart: unless-stopped
+
+x-go-runtime: &go-runtime
+  image: ${DEOS_LOCAL_GO_IMAGE:-golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f}
+
+services:
+  postgres:
+    <<: *local-service
+    image: ${DEOS_LOCAL_POSTGRES_IMAGE:-docker.m.daocloud.io/library/postgres:16-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab}
+    environment:
+      POSTGRES_USER: deos
+      POSTGRES_DB: deos
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      backend:
+        aliases: [deos-local-dev-db-persistent-df03518]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, deos, -d, deos]
+      interval: 5s
+      timeout: 3s
+      retries: 18
+
+  node:
+    <<: *local-service
+    image: ${DEOS_LOCAL_NODE_IMAGE:-docker:29-dind@sha256:637dfe00c0d4978768f4037864ecf8cb35f7a7ca6125f588fda21846f324141f}
+    privileged: true
+    cgroup: private
+    entrypoint: [/usr/local/bin/dind, sh, /local/compose-node.sh]
+    environment:
+      NODE_ID: deos-local-native-df03518
+      NODE_RUNTIME_BACKEND: nerdctl
+      NODE_CONTAINER_BIN: /opt/nerdctl/nerdctl
+      NODE_AGENT_STATE_DIR: /var/lib/deos/node
+      NODE_VOLUME_ROOT: /var/lib/deos/workspaces
+      NODE_CGROUP_MODE: 'off'
+      WORKSPACE_IMAGE: deos/linux-workspace:local
+    volumes:
+      - ./:/local:ro
+      - type: bind
+        source: ${DEOS_LOCAL_NODE_ARTIFACTS:-${LOCALAPPDATA}/DeosFormalRuntime/xunxing-v0/artifacts}
+        target: /artifacts
+        read_only: true
+        bind:
+          create_host_path: false
+      - node-config:/node-config:ro
+      - node-state:/var/lib/deos
+    networks:
+      backend:
+        aliases: [deos-local-dev-node-df03518]
+    healthcheck:
+      test:
+        [
+          CMD-SHELL,
+          'wget -q -O - http://127.0.0.1:8083/readyz | grep -Eq ''"backend"[[:space:]]*:[[:space:]]*"nerdctl"''',
+        ]
+      start_period: 10s
+      interval: 5s
+      timeout: 4s
+      retries: 24
+    stop_grace_period: 40s
+
+  wanyou-egress:
+    <<: *local-service
+    image: ${DEOS_LOCAL_EGRESS_IMAGE:-python:3.12-alpine@sha256:f78d4aeebc7903c6a445e7480e2d765dc0f67e6d235564e66f1f556172e60612}
+    entrypoint: [python, -B, /local/wanyou-egress.py]
+    read_only: true
+    user: '65534:65534'
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    pids_limit: 64
+    environment:
+      DEOS_LOCAL_EGRESS_BIND_HOST: deos-xunxing-preview-wanyou-egress
+    volumes:
+      - ./:/local:ro
+    networks:
+      wanyou-link:
+        aliases: [deos-xunxing-preview-wanyou-egress]
+      wanyou-uplink:
+        gw_priority: 1
+    healthcheck:
+      test:
+        [
+          CMD,
+          python,
+          -c,
+          'import os, socket; socket.create_connection((os.environ["DEOS_LOCAL_EGRESS_BIND_HOST"], 18884), 2).close()',
+        ]
+      interval: 10s
+      timeout: 4s
+      retries: 10
+
+  api:
+    <<: [*local-service, *go-runtime]
+    entrypoint: [bash, /local/compose-api.sh]
+    environment:
+      DEOS_PERSONAL_APP_BUILD_ENABLED: ${DEOS_PERSONAL_APP_BUILD_ENABLED:-true}
+      # 本地演示保留账单写权限管理员的人工加款入口。
+      DEOS_BILLING_TOPUP_MODE: tenant_admins
+      AI_GATEWAY_MODEL_ADAPTERS_FILE: /local-state/runtime/config/model-adapters.json
+    volumes:
+      - ./:/local:ro
+      - api-state:/local-state
+    networks:
+      backend:
+        aliases: [deos-local-dev-api-df03518]
+      wanyou-link: {}
+    depends_on:
+      postgres: { condition: service_healthy }
+      node: { condition: service_healthy }
+      wanyou-egress: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          CMD-SHELL,
+          'curl -fsS http://deos-local-dev-api-df03518:18981/readyz && curl -fsS http://127.0.0.1:18982/readyz',
+        ]
+      start_period: 10s
+      interval: 5s
+      timeout: 4s
+      retries: 24
+    stop_grace_period: 30s
+
+  dialog-worker:
+    <<: *local-service
+    image: qiyao-local-dialog-worker:ai-engine
+    build:
+      context: .
+      dockerfile: qiyao-ai-worker.Dockerfile
+      args:
+        NODE_IMAGE: ${DEOS_LOCAL_WEB_IMAGE:-node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f}
+        GO_IMAGE: ${DEOS_LOCAL_GO_IMAGE:-golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f}
+    entrypoint: [bash, /local/compose-dialog-worker.sh]
+    environment:
+      DEOS_PERSONAL_APP_BUILD_ENABLED: ${DEOS_PERSONAL_APP_BUILD_ENABLED:-true}
+    network_mode: service:api
+    depends_on:
+      api: { condition: service_healthy, restart: true }
+    volumes:
+      - ./:/local:ro
+      - api-state:/local-state:ro
+      - dialog-config:/run/deos-dialog:ro
+    healthcheck:
+      test: [CMD, bash, /local/compose-dialog-worker.sh, healthcheck]
+      start_period: 10s
+      interval: 15s
+      timeout: 8s
+      retries: 10
+    stop_grace_period: 30s
+
+  relay:
+    <<: *local-service
+    image: ${DEOS_LOCAL_EGRESS_IMAGE:-python:3.12-alpine@sha256:f78d4aeebc7903c6a445e7480e2d765dc0f67e6d235564e66f1f556172e60612}
+    entrypoint: [python, -B, /local/compose-relay.py]
+    read_only: true
+    volumes:
+      - ./:/local:ro
+    ports:
+      - '127.0.0.1:18981:18981'
+    networks: [backend, edge]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          CMD,
+          python,
+          -c,
+          'import urllib.request; urllib.request.urlopen("http://127.0.0.1:18981/readyz", timeout=3).close()',
+        ]
+      interval: 5s
+      timeout: 4s
+      retries: 24
+
+  web:
+    <<: *local-service
+    image: ${DEOS_LOCAL_WEB_IMAGE:-node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f}
+    entrypoint: [sh, /local/compose-web.sh]
+    working_dir: /app/src
+    environment:
+      DEOS_API_TARGET: http://relay:18981
+      CHOKIDAR_USEPOLLING: 'true'
+      CHOKIDAR_INTERVAL: '400'
+    volumes:
+      - ./:/local:ro
+      # Mount source, but leave the workspace's generated node_modules and Vite cache in Linux.
+      - ../../apps/shell/src:/app/src/apps/shell/src:ro
+      - ../../apps/shell/public:/app/src/apps/shell/public:ro
+      - ../../apps/shell/index.html:/app/src/apps/shell/index.html:ro
+      - ../../apps/shell/package.json:/app/src/apps/shell/package.json:ro
+      - ../../apps/shell/tsconfig.json:/app/src/apps/shell/tsconfig.json:ro
+      - ../../apps/shell/vite.config.ts:/app/src/apps/shell/vite.config.ts:ro
+      - ../../packages/ui/src:/app/src/packages/ui/src:ro
+      - ../../packages/ui/package.json:/app/src/packages/ui/package.json:ro
+      - ../../packages/tokens/tokens.css:/app/src/packages/tokens/tokens.css:ro
+      - ../../packages/tokens/package.json:/app/src/packages/tokens/package.json:ro
+      - ../../packages/contracts/package.json:/app/src/packages/contracts/package.json:ro
+      - ../../package.json:/app/src/package.json:ro
+      - ../../package-lock.json:/app/src/package-lock.json:ro
+      - ../../tsconfig.base.json:/app/src/tsconfig.base.json:ro
+      - web-node-modules:/app/src/node_modules
+      - web-npm-cache:/npm-cache
+    ports:
+      - '127.0.0.1:5173:5173'
+    networks: [edge]
+    depends_on:
+      relay: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          --eval,
+          'Promise.all([fetch("http://127.0.0.1:5173/console/os"), fetch("http://relay:18981/readyz")]).then((responses) => { if (responses.some((response) => !response.ok)) process.exit(1) }).catch(() => process.exit(1))',
+        ]
+      start_period: 30s
+      interval: 10s
+      timeout: 6s
+      retries: 24
+
+volumes:
+  postgres-data:
+    name: ${DEOS_LOCAL_POSTGRES_VOLUME:-deos-local-dev-db-data-df03518}
+    external: true
+  node-config:
+    name: ${DEOS_LOCAL_NODE_CONFIG_VOLUME:-deos-local-dev-node-config-df03518}
+    external: true
+  node-state:
+    name: ${DEOS_LOCAL_NODE_STATE_VOLUME:-deos-local-dev-node-state-df03518}
+    external: true
+  dialog-config:
+    name: ${DEOS_LOCAL_DIALOG_CONFIG_VOLUME:-deos-local-dev-dialog-config-df03518}
+    external: true
+  api-state:
+    name: ${DEOS_LOCAL_API_STATE_VOLUME:-qiyao-local-dev-api-state}
+    external: true
+  web-node-modules:
+    name: ${DEOS_LOCAL_WEB_MODULES_VOLUME:-qiyao-local-dev-web-node-modules}
+  web-npm-cache:
+    name: ${DEOS_LOCAL_WEB_CACHE_VOLUME:-qiyao-local-dev-web-npm-cache}
+
+networks:
+  backend:
+    name: ${DEOS_LOCAL_BACKEND_NETWORK:-deos-local-dev-df03518}
+    external: true
+  wanyou-link:
+    name: ${DEOS_LOCAL_WANYOU_LINK_NETWORK:-deos-xunxing-preview-wanyou-link}
+    external: true
+  wanyou-uplink:
+    name: ${DEOS_LOCAL_WANYOU_UPLINK_NETWORK:-deos-xunxing-preview-wanyou-uplink}
+    external: true
+  edge:

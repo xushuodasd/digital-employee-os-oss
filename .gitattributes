@@ -1,0 +1,18 @@
+# Match the checkout line endings used by gofmt and Prettier on Linux and Windows.
+*.go text eol=lf
+*.sh text eol=lf
+*.js text eol=lf
+*.cjs text eol=lf
+*.mjs text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+deploy/cloud/host/deos-deploy text eol=lf
+deploy/cloud/host/*.service text eol=lf
+deploy/cloud/host/*.timer text eol=lf
+apps/shell/public/dlc-examples/*.qydlc text eol=lf

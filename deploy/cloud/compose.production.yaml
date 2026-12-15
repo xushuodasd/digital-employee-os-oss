@@ -1,0 +1,28 @@
+services:
+  postgres:
+    image: ${DEOS_RELEASE_POSTGRES_IMAGE:?Set the approved postgres digest}
+    build: !reset null
+    pull_policy: never
+
+  migrate:
+    image: ${DEOS_RELEASE_SERVICES_IMAGE:?Set the approved services digest}
+    build: !reset null
+    pull_policy: never
+
+  control-plane:
+    image: ${DEOS_RELEASE_SERVICES_IMAGE:?Set the approved services digest}
+
+  ai-gateway:
+    image: ${DEOS_RELEASE_SERVICES_IMAGE:?Set the approved services digest}
+
+  qiyao-worker:
+    image: ${DEOS_RELEASE_SERVICES_IMAGE:?Set the approved services digest}
+
+  cloud-agent-worker:
+    image: ${DEOS_RELEASE_SERVICES_IMAGE:?Set the approved services digest}
+    pull_policy: never
+
+  web:
+    image: ${DEOS_RELEASE_WEB_IMAGE:?Set the approved web digest}
+    build: !reset null
+    pull_policy: never

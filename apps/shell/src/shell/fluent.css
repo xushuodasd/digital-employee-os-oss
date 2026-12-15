@@ -1,0 +1,2230 @@
+/*
+ * Fluent design system for the DEOS shell.
+ * Derived from FluentOS-On-Web (MIT License, Copyright (c) 2026 YoYoPAN1115),
+ * adapted to the DEOS React DOM structure and design tokens.
+ *
+ * Loaded only inside the internal OS workspace (`.desktop` scope), so the
+ * public portal and console pages keep the original Hallmark look.
+ */
+
+/* ============ Design tokens ============ */
+
+.desktop {
+  /* Fluent color system — light */
+  --fluent-bg-primary: #ffffff;
+  --fluent-bg-secondary: rgba(255, 255, 255, 0.72);
+  --fluent-bg-tertiary: rgba(15, 23, 42, 0.05);
+  --fluent-bg-panel: rgba(255, 255, 255, 0.88);
+  --fluent-text-primary: #13233b;
+  --fluent-text-secondary: #4b607b;
+  --fluent-text-tertiary: #7185a2;
+  --fluent-accent: #244a75;
+  --fluent-accent-hover: #173757;
+  --fluent-accent-ink: #ffffff;
+  --fluent-accent-soft: rgba(36, 74, 117, 0.12);
+  --fluent-border: rgba(15, 23, 42, 0.1);
+  --fluent-border-strong: rgba(15, 23, 42, 0.2);
+  --color-focus: var(--fluent-accent);
+  --focus-ring: var(--fluent-accent);
+  --og-jade: #216b3b;
+  --og-amber: #954500;
+  --og-rose: #a82c36;
+  --og-violet: #5b46b8;
+  --fluent-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.1);
+  --fluent-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.12);
+  --fluent-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.15);
+  --fluent-shadow-xl: 0 12px 48px rgba(0, 0, 0, 0.18);
+
+  --fluent-radius-sm: 8px;
+  --fluent-radius-md: 12px;
+  --fluent-radius-lg: 14px;
+  --fluent-radius-xl: 22px;
+
+  --fluent-blur-sm: 8px;
+  --fluent-blur-md: 12px;
+  --fluent-blur-lg: 30px;
+
+  --font-num: 'Bahnschrift', 'DIN Alternate', 'Segoe UI Variable Display', 'Segoe UI', sans-serif;
+
+  --fluent-transition-fast: 0.15s ease-out;
+  --fluent-transition-normal: 0.2s ease-out;
+  --fluent-transition-spring: 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  color-scheme: light;
+}
+
+.desktop[data-theme='dark'] {
+  --fluent-bg-primary: #0f131b;
+  --fluent-bg-secondary: rgba(19, 23, 32, 0.62);
+  --fluent-bg-tertiary: rgba(255, 255, 255, 0.05);
+  --fluent-bg-panel: rgba(15, 19, 27, 0.8);
+  --fluent-text-primary: #e8edf5;
+  --fluent-text-secondary: #9aa6b8;
+  --fluent-text-tertiary: #6c7890;
+  --fluent-accent: #a9cdff;
+  --fluent-accent-hover: #c2dbff;
+  --fluent-accent-ink: #0b1320;
+  --fluent-accent-soft: rgba(169, 205, 255, 0.14);
+  --fluent-border: rgba(255, 255, 255, 0.075);
+  --fluent-border-strong: rgba(255, 255, 255, 0.15);
+  --og-jade: #7fe3c4;
+  --og-amber: #ffc98a;
+  --og-rose: #ff9dab;
+  --og-violet: #cdbdff;
+  --fluent-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --fluent-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --fluent-shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.4);
+  --fluent-shadow-xl: 0 12px 48px rgba(0, 0, 0, 0.45);
+
+  color-scheme: dark;
+}
+
+/* System apps read --system-* tokens that only the team workspace defines. */
+.desktop:not(.system-workspace) {
+  --system-band: var(--fluent-bg-primary);
+  --system-pane: var(--fluent-bg-primary);
+  --system-border: var(--fluent-border-strong);
+  --system-hover: var(--fluent-bg-tertiary);
+  --system-accent: var(--fluent-accent);
+  --system-muted: var(--fluent-text-tertiary);
+  --system-text: var(--fluent-text-primary);
+  --system-shadow: var(--fluent-shadow-xl);
+}
+
+/* Low-perf mode: drop backdrop filters and heavy shadows. */
+.desktop[data-perf='low'] {
+  --fluent-bg-secondary: #f6f8fb;
+  --fluent-bg-tertiary: #ececec;
+  --fluent-bg-panel: #ffffff;
+  --fluent-blur-sm: 0px;
+  --fluent-blur-md: 0px;
+  --fluent-blur-lg: 0px;
+}
+
+.desktop[data-perf='low'][data-theme='dark'] {
+  --fluent-bg-secondary: #12161f;
+  --fluent-bg-tertiary: #2d2d2d;
+  --fluent-bg-panel: #0f131b;
+}
+
+/* ============ Desktop wallpaper ============ */
+
+.desktop .wallpaper {
+  position: absolute;
+  inset: 0;
+  background-color: #101014;
+  background-size: cover;
+  background-position: center;
+  pointer-events: auto;
+}
+
+.desktop:not(.system-workspace) .wallpaper--obsidian {
+  background:
+    radial-gradient(110% 85% at 10% 110%, rgba(72, 108, 168, 0.5), transparent 58%),
+    radial-gradient(75% 60% at 90% -10%, rgba(120, 96, 184, 0.3), transparent 60%),
+    radial-gradient(55% 45% at 72% 88%, rgba(56, 150, 136, 0.18), transparent 62%),
+    linear-gradient(160deg, #0a0e15 0%, #05070a 55%, #040609 100%);
+}
+
+/* Grain over the obsidian field keeps the wide gradients from banding. */
+.desktop:not(.system-workspace) .wallpaper--obsidian::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23grain)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.desktop:not(.system-workspace) .wallpaper--photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(5, 7, 10, 0.35), rgba(5, 7, 10, 0.62));
+}
+
+/* ============ Desktop-level context menu ============ */
+
+.desktop:not(.system-workspace) .system-context-menu.desktop-context-menu {
+  width: min(208px, calc(100vw - 16px));
+  padding: 6px;
+  border: 1px solid rgb(167 199 230 / 21%);
+  border-radius: 12px;
+  background: rgb(21 32 47 / 92%);
+  -webkit-backdrop-filter: blur(30px) saturate(150%);
+  backdrop-filter: blur(30px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 7%),
+    0 18px 44px -12px rgb(0 0 0 / 78%);
+  transform-origin: top left;
+  animation: fluent-panel-in 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.desktop:not(.system-workspace)[data-theme='light'] .system-context-menu.desktop-context-menu {
+  border-color: rgb(255 255 255 / 72%);
+  background: rgb(247 250 253 / 94%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 80%),
+    0 18px 44px -14px rgb(37 60 87 / 22%);
+}
+
+.desktop:not(.system-workspace) .system-context-menu.desktop-context-menu button {
+  min-height: 34px;
+  height: 34px;
+  gap: 10px;
+  padding: 0 9px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+.desktop:not(.system-workspace) .system-context-menu.desktop-context-menu button:disabled {
+  opacity: 0.44;
+}
+
+.desktop:not(.system-workspace) .system-context-menu.desktop-context-menu button:disabled:hover {
+  background: transparent;
+  color: inherit;
+}
+
+.desktop:not(.system-workspace) .system-context-menu.desktop-context-menu button.is-danger {
+  color: #ff9dab;
+}
+
+.desktop:not(.system-workspace) .system-context-menu.desktop-context-menu button.is-danger:hover,
+.desktop:not(.system-workspace) .system-context-menu.desktop-context-menu button.is-danger:focus {
+  background: rgb(255 157 171 / 12%);
+  color: #ffb3be;
+}
+
+.desktop:not(.system-workspace)[data-theme='light']
+  .system-context-menu.desktop-context-menu
+  button.is-danger {
+  color: #b4232f;
+}
+
+.desktop:not(.system-workspace)[data-theme='light']
+  .system-context-menu.desktop-context-menu
+  button.is-danger:hover,
+.desktop:not(.system-workspace)[data-theme='light']
+  .system-context-menu.desktop-context-menu
+  button.is-danger:focus {
+  background: rgb(180 35 47 / 10%);
+  color: #8f1b26;
+}
+
+.desktop:not(.system-workspace) .system-context-menu.desktop-context-menu .context-menu-separator {
+  height: 1px;
+  margin: 5px 7px;
+  background: rgb(167 199 230 / 14%);
+}
+
+.desktop:not(.system-workspace)[data-theme='light']
+  .system-context-menu.desktop-context-menu
+  .context-menu-separator {
+  background: rgb(15 23 42 / 9%);
+}
+
+/* ============ Fluent window ============ */
+
+.windows-layer {
+  position: absolute;
+  inset: 0 0 84px;
+  pointer-events: none;
+}
+
+.window {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+/* Window entrance: opacity fade only; finite so idle frames are never composited. */
+@keyframes fluent-window-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.window {
+  animation: fluent-window-in 180ms ease-out;
+}
+
+.window--dragging,
+.window--resizing {
+  transition: none;
+}
+
+.window-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: default;
+  touch-action: none;
+  user-select: none;
+}
+
+.window-title {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  font: 600 13px/1.4 var(--font-sans);
+  color: var(--fluent-text-primary);
+}
+
+.window-title span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.window-titlebar-spacer {
+  width: 0;
+  flex: 0 0 0;
+}
+
+/* Window controls (right side); the internal desktop restyles them below. */
+.window-controls {
+  display: flex;
+  align-items: stretch;
+  align-self: stretch;
+  gap: 0;
+}
+
+.window-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--fluent-bg-primary);
+}
+
+/* Keep the original app window body background solid inside Fluent shell. */
+.window-content > * {
+  background: transparent;
+}
+
+/* The content region takes focus on open; it is a container, not a control. */
+.desktop .window .window-content:focus-visible {
+  outline: none;
+}
+
+.app-loading {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--fluent-text-tertiary);
+  font: 13px/20px var(--font-sans);
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.app-error {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  color: var(--fluent-text-secondary);
+  font: 13px/20px var(--font-sans);
+}
+
+/* ============ Snap preview ============ */
+
+.desktop:not(.system-workspace) .snap-preview {
+  position: fixed;
+  border-radius: var(--fluent-radius-lg);
+  border: 1px solid rgba(169, 205, 255, 0.35);
+  background: rgba(169, 205, 255, 0.1);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, 0.3);
+  pointer-events: none;
+  z-index: 40;
+  transition: all 0.24s cubic-bezier(0.2, 0.9, 0.26, 1);
+}
+
+.snap-preview--left {
+  left: 0;
+  top: 0;
+  width: calc(50% - 6px);
+  height: calc(100% - 84px);
+}
+
+.snap-preview--right {
+  left: calc(50% + 6px);
+  top: 0;
+  width: calc(50% - 6px);
+  height: calc(100% - 84px);
+}
+
+.snap-preview--top {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: calc(100% - 84px);
+}
+
+/* ============ Taskbar (bottom center) ============ */
+
+.taskbar {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  height: 64px;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--fluent-border);
+  border-radius: var(--fluent-radius-xl);
+  background: var(--fluent-bg-panel);
+  backdrop-filter: blur(var(--fluent-blur-lg)) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--fluent-blur-lg)) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 22px 50px -14px rgba(0, 0, 0, 0.8);
+  z-index: 9000;
+  transition:
+    transform var(--fluent-transition-spring),
+    opacity 0.35s ease-out;
+}
+
+.taskbar-left,
+.taskbar-center,
+.taskbar-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Hairline divider between dock groups */
+.desktop:not(.system-workspace) .taskbar-sep {
+  flex: none;
+  width: 1px;
+  height: 28px;
+  margin: 0 4px;
+  background: var(--fluent-border);
+}
+
+.taskbar-btn {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--fluent-radius-lg);
+  color: var(--fluent-text-secondary);
+  background: transparent;
+  border: 0;
+  cursor: default;
+  transition:
+    background var(--fluent-transition-fast),
+    color var(--fluent-transition-fast),
+    transform var(--fluent-transition-fast);
+}
+
+.taskbar-btn:hover {
+  background: var(--fluent-bg-tertiary);
+  color: var(--fluent-text-primary);
+  transform: translateY(-2px);
+}
+
+.desktop[data-theme='dark'] .taskbar-btn:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.taskbar-btn:active {
+  transform: scale(0.95);
+}
+
+.taskbar-btn svg {
+  width: 24px;
+  height: 24px;
+}
+
+/* Start (launchpad) button */
+.taskbar-start .icon-stroke {
+  display: block;
+}
+
+.taskbar-start .icon-fill {
+  display: none;
+}
+
+.taskbar-start.active .icon-stroke {
+  display: none;
+}
+
+.taskbar-start.active .icon-fill {
+  display: block;
+}
+
+/* Accent tile behind the start glyph */
+.desktop:not(.system-workspace) .taskbar-start-tile {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 12px;
+  color: #0b1320;
+  background: linear-gradient(140deg, #a9cdff, #cdbdff);
+}
+
+.desktop:not(.system-workspace) .taskbar-start-tile svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* App buttons: running dot + active bar */
+.taskbar-app {
+  position: relative;
+}
+
+.taskbar-app::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
+  opacity: 0;
+  transition:
+    opacity var(--fluent-transition-fast),
+    width var(--fluent-transition-fast),
+    margin-left var(--fluent-transition-fast),
+    background var(--fluent-transition-fast);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.taskbar-app.running::after {
+  opacity: 1;
+}
+
+.taskbar-app.taskbar-app-active::after {
+  width: 16px;
+  margin-left: -8px;
+  background: var(--fluent-accent);
+}
+
+/* Light theme: a white dot would vanish on the pale glass. */
+.desktop:not(.system-workspace):not([data-theme='dark']) .taskbar-app::after {
+  background: rgba(15, 23, 42, 0.35);
+}
+
+/* Keep the focused accent bar in the light theme despite the rule above. */
+.desktop:not(.system-workspace):not([data-theme='dark']) .taskbar-app.taskbar-app-active::after {
+  background: var(--fluent-accent);
+}
+
+.taskbar-app svg,
+.taskbar-start svg {
+  position: relative;
+  z-index: 2;
+}
+
+/* App icon tile in the taskbar */
+.taskbar-app-icon {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 12px;
+  color: var(--fluent-text-primary);
+}
+
+/* Accent wash works for flat hex and gradient accents alike. */
+.desktop:not(.system-workspace) .taskbar-app-icon::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--fluent-app-accent);
+  opacity: 0.26;
+}
+
+.taskbar-app-icon svg {
+  position: relative;
+  width: 22px;
+  height: 22px;
+}
+
+/* Avatar button */
+.taskbar-avatar {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 999px;
+  background: linear-gradient(140deg, #a9cdff, #cdbdff);
+  color: #0b1320;
+  font: 700 14px/1 var(--font-sans);
+}
+
+/* Hover tooltip */
+.taskbar-btn .taskbar-tip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  padding: 6px 10px;
+  border-radius: var(--fluent-radius-sm);
+  background: rgba(12, 15, 21, 0.94);
+  border: 1px solid var(--fluent-border-strong);
+  box-shadow: var(--fluent-shadow-md);
+  backdrop-filter: blur(var(--fluent-blur-md));
+  -webkit-backdrop-filter: blur(var(--fluent-blur-md));
+  color: var(--fluent-text-primary);
+  font: 500 12px/1.2 var(--font-sans);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--fluent-transition-fast),
+    transform var(--fluent-transition-fast);
+  z-index: 10;
+}
+
+.taskbar-btn:hover .taskbar-tip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.desktop:not(.system-workspace):not([data-theme='dark']) .taskbar-btn .taskbar-tip {
+  background: rgba(255, 255, 255, 0.96);
+}
+
+/* Clock block on the taskbar right */
+.taskbar-clock {
+  display: grid;
+  gap: 0;
+  padding: 0 10px;
+  text-align: right;
+  line-height: 1.2;
+  color: var(--fluent-text-primary);
+  border-radius: var(--fluent-radius-lg);
+}
+
+.desktop:not(.system-workspace) .taskbar-clock span:first-child {
+  font: 500 15px/1.2 var(--font-num);
+}
+
+.desktop:not(.system-workspace) .taskbar-clock span:last-child {
+  font: 500 11px/1.2 var(--font-sans);
+  color: var(--fluent-text-secondary);
+}
+
+.taskbar-clock:hover {
+  background: var(--fluent-bg-tertiary);
+}
+
+.desktop[data-theme='dark'] .taskbar-clock:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* Unread badge on the notification button */
+.desktop:not(.system-workspace) .notification-count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  border: 2px solid var(--fluent-bg-primary);
+  background: var(--og-rose);
+  color: var(--fluent-accent-ink);
+  font: 600 10px/1 var(--font-num);
+}
+
+/* ============ Start menu (launchpad) ============ */
+
+.desktop:not(.system-workspace) .launchpad {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: grid;
+  place-items: start center;
+  padding-top: 9vh;
+  background: rgba(4, 6, 9, 0.5);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: fluent-fade-in 0.18s ease-out;
+}
+
+@keyframes fluent-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.desktop:not(.system-workspace) .launchpad-inner {
+  display: grid;
+  gap: 0;
+  width: min(900px, 92vw);
+  max-height: min(76vh, 720px);
+  padding: 22px 26px 28px;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid var(--fluent-border);
+  background: var(--fluent-bg-panel);
+  backdrop-filter: blur(var(--fluent-blur-lg)) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--fluent-blur-lg)) saturate(170%);
+  box-shadow: var(--fluent-shadow-xl);
+  transform-origin: center bottom;
+  animation: fluent-startmenu-in 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fluent-startmenu-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.desktop:not(.system-workspace) .launchpad-search {
+  display: flex;
+  width: 100%;
+  height: 44px;
+  align-items: center;
+  justify-self: stretch;
+  gap: 12px;
+  padding: 0 14px;
+  border: 1px solid var(--fluent-border);
+  border-radius: 14px;
+  background: var(--fluent-bg-tertiary);
+  transition: border-color var(--fluent-transition-fast);
+}
+
+.desktop:not(.system-workspace) .launchpad-search:focus-within {
+  border-color: var(--fluent-accent);
+}
+
+.launchpad-search svg {
+  width: 20px;
+  height: 20px;
+  color: var(--fluent-text-secondary);
+  flex-shrink: 0;
+}
+
+.launchpad-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  color: var(--fluent-text-primary);
+  font: 14px/1.4 var(--font-sans);
+}
+
+/* The focus-within accent border on the wrapper is the focus indicator. */
+.desktop:not(.system-workspace) .launchpad-search input:focus-visible {
+  outline: none;
+}
+
+.launchpad-search input::placeholder {
+  color: var(--fluent-text-tertiary);
+}
+
+.desktop:not(.system-workspace) .launchpad-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 20px;
+  overflow-y: auto;
+  padding: 0;
+  max-height: calc(min(76vh, 720px) - 114px);
+  align-content: start;
+}
+
+.desktop:not(.system-workspace) .launchpad-app {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 14px 6px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--fluent-text-primary);
+  cursor: default;
+  transition: background var(--fluent-transition-fast);
+}
+
+.desktop:not(.system-workspace) .launchpad-app:hover {
+  background: var(--fluent-bg-tertiary);
+}
+
+.desktop:not(.system-workspace) .launchpad-icon {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  width: 60px;
+  height: 60px;
+  place-items: center;
+  overflow: hidden;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: var(--fluent-text-primary);
+}
+
+/* Accent wash, same treatment as the dock app icons. */
+.desktop:not(.system-workspace) .launchpad-icon::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--fluent-app-accent, var(--fluent-accent));
+  opacity: 0.26;
+}
+
+.desktop:not(.system-workspace) .launchpad-icon svg {
+  position: relative;
+  width: 28px;
+  height: 28px;
+}
+
+.desktop:not(.system-workspace) .launchpad-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 12.5px/1.4 var(--font-sans);
+  color: var(--fluent-text-primary);
+}
+
+.desktop:not(.system-workspace) .launchpad-empty {
+  grid-column: 1 / -1;
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--fluent-text-secondary);
+  font: 13px/20px var(--font-sans);
+}
+
+@media (max-width: 640px) {
+  .desktop:not(.system-workspace) .launchpad-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@keyframes fluent-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ============ Notification center (fluent) ============ */
+
+.desktop:not(.system-workspace) .fluent-notification-panel {
+  position: fixed;
+  top: auto;
+  right: 16px;
+  bottom: 98px;
+  width: 372px;
+  height: auto;
+  max-height: min(640px, calc(100vh - 120px));
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--fluent-border);
+  border-radius: 20px;
+  background: var(--fluent-bg-panel);
+  backdrop-filter: blur(var(--fluent-blur-lg)) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--fluent-blur-lg)) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 22px 50px -14px rgba(0, 0, 0, 0.8);
+  z-index: 9800;
+  animation: fluent-notification-in 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fluent-notification-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.desktop:not(.system-workspace) .fluent-notification-panel .notification-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 12px;
+  border-bottom: 0;
+}
+
+.desktop:not(.system-workspace) .fluent-notification-panel .notification-header strong {
+  font: 600 15px/1.2 var(--font-sans);
+  color: var(--fluent-text-primary);
+}
+
+.fluent-notification-panel .notification-header button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--fluent-radius-sm);
+  background: transparent;
+  color: var(--fluent-accent);
+  cursor: default;
+}
+
+.fluent-notification-panel .notification-header button:hover {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+.desktop[data-theme='dark'] .fluent-notification-panel .notification-header button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.desktop:not(.system-workspace) .fluent-notification-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 12px 12px;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.desktop:not(.system-workspace) .fluent-notification-item {
+  padding: 11px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.045);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.desktop:not(.system-workspace) .fluent-notification-item.is-unread {
+  border-color: rgba(169, 205, 255, 0.15);
+  background: rgba(169, 205, 255, 0.07);
+}
+
+.desktop:not(.system-workspace) .fluent-notification-item.is-unread .notification-dot {
+  background: var(--fluent-accent);
+}
+
+.desktop:not(.system-workspace)[data-theme='light'] .fluent-notification-item {
+  border-color: rgba(15, 23, 42, 0.06);
+  background: rgba(15, 23, 42, 0.03);
+}
+
+.desktop:not(.system-workspace)[data-theme='light'] .fluent-notification-item.is-unread {
+  border-color: rgba(36, 74, 117, 0.18);
+  background: rgba(36, 74, 117, 0.07);
+}
+
+.fluent-notification-item strong {
+  display: block;
+  margin-bottom: 4px;
+  font: 600 14px/1.3 var(--font-sans);
+  color: var(--fluent-text-primary);
+}
+
+.fluent-notification-item p {
+  font: 13px/1.4 var(--font-sans);
+  color: var(--fluent-text-secondary);
+}
+
+.fluent-notification-item small {
+  display: block;
+  margin-top: 6px;
+  font: 400 11px/1.2 var(--font-sans);
+  color: var(--fluent-text-tertiary);
+}
+
+.fluent-notification-empty {
+  display: grid;
+  place-items: center;
+  padding: 80px 0;
+  color: var(--fluent-text-tertiary);
+  font: 13px/20px var(--font-sans);
+}
+
+/* ============ Desktop surface (greeting + shortcuts) ============ */
+
+.desktop-surface {
+  position: absolute;
+  inset: 8px 130px 84px 48px;
+  pointer-events: none;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+}
+
+.desktop-greeting {
+  display: grid;
+  gap: 6px;
+  width: min(560px, 86vw);
+  margin-top: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  cursor: pointer;
+  pointer-events: auto;
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+  transition: opacity 160ms ease;
+}
+
+.desktop-greeting-copy {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+}
+
+.desktop-date {
+  font: 500 14px/1.4 var(--font-sans);
+  opacity: 0.92;
+}
+
+.desktop-greeting-copy strong {
+  font: 600 26px/1.3 var(--font-sans);
+  letter-spacing: -0.01em;
+}
+
+.desktop-overview-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 500 13px/1.4 var(--font-sans);
+  opacity: 0.85;
+}
+
+.desktop-summary {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 14px 16px;
+  border-radius: var(--fluent-radius-lg);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(var(--fluent-blur-md)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--fluent-blur-md)) saturate(140%);
+  color: #fff;
+  pointer-events: auto;
+}
+
+.desktop[data-theme='dark'] .desktop-summary {
+  background: rgba(24, 24, 28, 0.34);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.desktop-summary-label {
+  font: 600 12px/1.2 var(--font-sans);
+  opacity: 0.9;
+}
+
+/* First-use quiet row */
+.quick-start {
+  width: 100%;
+  margin-top: 16px;
+  display: grid;
+  gap: 10px;
+  text-align: left;
+  pointer-events: auto;
+}
+
+.quick-start-label {
+  color: rgba(255, 255, 255, 0.55);
+  font: 600 12px/1 var(--font-sans);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.quick-start-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+}
+
+.quick-start-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: rgba(255, 255, 255, 0.88);
+  font: 500 13px/1 var(--font-sans);
+  cursor: pointer;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+.quick-start-link:hover {
+  color: #fff;
+}
+
+.quick-start-link:focus-visible {
+  outline: 2px solid var(--focus-ring, #9ec5ff);
+  outline-offset: 2px;
+}
+
+.quick-start-link svg {
+  flex: 0 0 auto;
+}
+
+.desktop-readings {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.desktop-reading {
+  display: grid;
+  gap: 2px;
+}
+
+.desktop-reading-value {
+  font: 600 20px/1.2 var(--font-sans);
+}
+
+.desktop-reading-label {
+  font: 400 12px/1.2 var(--font-sans);
+  opacity: 0.85;
+}
+
+/* Desktop shortcuts */
+.desktop-shortcuts {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  pointer-events: auto;
+}
+
+.desktop-shortcuts-grid {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(6, auto);
+  grid-auto-columns: 88px;
+  gap: 4px;
+}
+
+.desktop-shortcut {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  padding: 10px 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--fluent-radius-md);
+  background: transparent;
+  color: #fff;
+  cursor: default;
+  transition: background var(--fluent-transition-fast);
+}
+
+.desktop-shortcut:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.desktop-shortcut.is-selected {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.desktop-shortcut-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 9px;
+  color: #fff;
+  background: var(--fluent-app-accent, linear-gradient(145deg, #0078d4, #60cdff));
+  box-shadow: var(--fluent-shadow-sm);
+}
+
+.desktop-shortcut-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.desktop-shortcut-label {
+  max-width: 84px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 12px/1.3 var(--font-sans);
+  text-shadow:
+    0 1px 6px rgb(0 0 0 / 55%),
+    0 0 12px rgb(0 0 0 / 30%);
+}
+
+/* ============ Account menu (fluent panel) ============ */
+
+.desktop:not(.system-workspace) .fluent-account-panel {
+  position: fixed;
+  top: auto;
+  right: 16px;
+  bottom: 84px;
+  padding: 12px;
+  border-radius: 18px;
+  border: 1px solid var(--fluent-border);
+  background: var(--fluent-bg-panel);
+  backdrop-filter: blur(var(--fluent-blur-lg)) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--fluent-blur-lg)) saturate(170%);
+  box-shadow: var(--fluent-shadow-xl);
+  z-index: 9800;
+  transform-origin: bottom right;
+  animation: fluent-panel-in 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  display: grid;
+  gap: 6px;
+}
+
+.fluent-account-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.desktop:not(.system-workspace) .fluent-account-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: linear-gradient(140deg, #a9cdff, #cdbdff);
+  color: var(--fluent-accent-ink);
+  font: 600 19px/1 var(--font-sans);
+}
+
+.fluent-account-head > div {
+  min-width: 0;
+}
+
+.fluent-account-head strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 15px/1.3 var(--font-sans);
+  color: var(--fluent-text-primary);
+}
+
+.fluent-account-head small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 400 12px/1.3 var(--font-sans);
+  color: var(--fluent-text-secondary);
+}
+
+.desktop:not(.system-workspace) .fluent-account-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--fluent-accent-soft);
+  color: var(--fluent-text-primary);
+  font: 500 12px/1.4 var(--font-sans);
+}
+
+/* Account menu internals inherit the Fluent palette; styles.css keeps the
+   system workspace's own look. */
+.desktop:not(.system-workspace) .fluent-account-panel .account-appearance,
+.desktop:not(.system-workspace) .fluent-account-panel .account-audit {
+  border-top-color: var(--fluent-border);
+}
+
+.desktop:not(.system-workspace) .fluent-account-panel .account-label {
+  color: var(--fluent-text-tertiary);
+}
+
+.desktop:not(.system-workspace) .fluent-account-panel .appearance-segment {
+  background: var(--fluent-bg-tertiary);
+}
+
+.desktop:not(.system-workspace) .fluent-account-panel .appearance-segment button {
+  color: var(--fluent-text-secondary);
+}
+
+.desktop:not(.system-workspace) .fluent-account-panel .appearance-segment button.is-active {
+  background: var(--fluent-bg-primary);
+  color: var(--fluent-text-primary);
+}
+
+.desktop:not(.system-workspace) .fluent-account-panel .appearance-row {
+  color: var(--fluent-text-secondary);
+}
+
+.desktop:not(.system-workspace) .fluent-account-panel .appearance-row small,
+.desktop:not(.system-workspace) .fluent-account-panel .account-audit summary small,
+.desktop:not(.system-workspace) .fluent-account-panel .account-audit li small,
+.desktop:not(.system-workspace) .fluent-account-panel .account-empty {
+  color: var(--fluent-text-tertiary);
+}
+
+.desktop:not(.system-workspace) .fluent-account-panel .appearance-row.is-active {
+  color: var(--fluent-accent);
+}
+
+.desktop:not(.system-workspace) .fluent-account-panel .account-audit summary,
+.desktop:not(.system-workspace) .fluent-account-panel .account-audit li span {
+  color: var(--fluent-text-secondary);
+}
+
+.desktop:not(.system-workspace) .fluent-account-panel .account-audit li:hover {
+  background: var(--fluent-bg-tertiary);
+}
+
+.desktop:not(.system-workspace) .fluent-account-panel .account-audit-filter select,
+.desktop:not(.system-workspace) .fluent-account-panel .account-audit-apply,
+.desktop:not(.system-workspace) .fluent-account-panel .account-anchor {
+  border-color: var(--fluent-border);
+  background: var(--fluent-bg-tertiary);
+  color: var(--fluent-text-secondary);
+}
+
+.desktop:not(.system-workspace) .fluent-account-panel .account-audit-apply:hover,
+.desktop:not(.system-workspace) .fluent-account-panel .account-anchor:hover {
+  color: var(--fluent-text-primary);
+}
+
+.desktop:not(.system-workspace) .fluent-account-panel .account-signout {
+  background: var(--fluent-bg-tertiary);
+  color: var(--og-rose);
+}
+
+.desktop:not(.system-workspace) .fluent-account-panel .account-signout:hover {
+  background: color-mix(in srgb, var(--og-rose) 12%, transparent);
+}
+
+/* ============ Popover backdrop ============ */
+
+.popover-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9700;
+  background: transparent;
+}
+
+/* ============================================================
+ * Fluent overrides over the Hallmark sheets.
+ *
+ * styles.css and hallmark.css (restored from main for the system
+ * workspace) still carry the old desktop chrome rules. fluent.css
+ * loads after both, so equal-specificity rules here win by order;
+ * the `.desktop:not(.system-workspace)` scope (0,3,0) guarantees the
+ * internal Fluent desktop wins outright and the system workspace
+ * (main's product UI) is never touched.
+ * ============================================================ */
+
+/* ---- Taskbar (neutralize legacy .dock rules; E2E keeps using .dock) ---- */
+
+.desktop:not(.system-workspace) .dock.taskbar {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  /*
+   * Never transition the centering transform: crossing the compact breakpoint
+   * swaps left 50% -> 8px and translateX(-50%) -> none, and an animated
+   * transform transiently carries the leading controls outside the viewport.
+   * Keep the opacity transition for dock state changes.
+   */
+  transition: opacity 0.35s ease-out;
+  display: flex;
+  align-items: center;
+  height: 64px;
+  max-width: calc(100vw - 16px);
+  gap: 6px;
+  padding: 0 10px;
+  overflow-x: auto;
+  overflow-y: visible;
+  border: 1px solid var(--fluent-border);
+  border-radius: var(--fluent-radius-xl);
+  background: var(--fluent-bg-panel);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 22px 50px -14px rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(var(--fluent-blur-lg)) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--fluent-blur-lg)) saturate(170%);
+  scrollbar-width: none;
+}
+
+.desktop:not(.system-workspace) .dock.taskbar .taskbar-btn,
+.desktop:not(.system-workspace) .dock.taskbar .taskbar-app {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+}
+
+/*
+ * Compact windows: pin the start/return and notification/account controls so
+ * they stay visible, and let only the running-app group scroll. The dock
+ * itself must not scroll, otherwise focusing a trailing control shifts the
+ * whole bar and hides the leading controls.
+ */
+@media (max-width: 640px) {
+  .desktop:not(.system-workspace) .dock.taskbar {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-width: none;
+    transform: none;
+    gap: 4px;
+    padding: 6px 8px;
+    overflow: visible;
+  }
+
+  .desktop:not(.system-workspace) .dock.taskbar .taskbar-left,
+  .desktop:not(.system-workspace) .dock.taskbar .taskbar-right {
+    flex: 0 0 auto;
+  }
+
+  .desktop:not(.system-workspace) .dock.taskbar .taskbar-center {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    scroll-padding-inline: 4px;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+  }
+
+  .desktop:not(.system-workspace) .dock.taskbar .taskbar-center::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Keep the focus ring inside the clipped scrolling group. */
+  .desktop:not(.system-workspace) .dock.taskbar .taskbar-center .taskbar-btn:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+@media (max-width: 360px) {
+  .desktop:not(.system-workspace) .dock.taskbar .taskbar-clock {
+    display: none;
+  }
+}
+
+/* ---- Window chrome (internal desktop only) ---- */
+
+.desktop:not(.system-workspace) .resize-handle {
+  touch-action: none;
+}
+
+.desktop:not(.system-workspace) .window-titlebar:focus-visible {
+  outline: none;
+}
+
+.desktop:not(.system-workspace) .window-titlebar:focus-visible .window-title {
+  color: var(--fluent-text-primary);
+}
+
+.desktop:not(.system-workspace) .window-titlebar:focus-visible .window-title span {
+  border-bottom: 2px solid var(--fluent-accent);
+  padding-bottom: 2px;
+}
+
+.desktop:not(.system-workspace) .windows-layer {
+  position: absolute;
+  inset: 0 0 84px;
+  pointer-events: none;
+}
+
+.desktop:not(.system-workspace) .window {
+  border: 1px solid var(--fluent-border);
+  border-radius: var(--fluent-radius-lg);
+  background: var(--fluent-bg-primary);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 18px 44px -18px rgba(0, 0, 0, 0.7);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.desktop:not(.system-workspace) .window--active {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 30px 80px -20px rgba(0, 0, 0, 0.82),
+    0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+/* A maximized window meets the screen edges: square corners, no drop shadow. */
+.desktop:not(.system-workspace) .window[data-maximized='true'] {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Hallmark's active-window border-color would brighten the ring; the harness
+   keeps the Fluent hairline on the desktop's focused window. */
+.desktop:not(.system-workspace)[data-theme] .window.window--active {
+  border-color: var(--fluent-border);
+}
+
+.desktop:not(.system-workspace) .window:not(.window--active) .window-title {
+  color: var(--fluent-text-secondary);
+}
+
+.desktop:not(.system-workspace) .window-titlebar,
+.desktop:not(.system-workspace) .window-titlebar.app-window-tools {
+  display: flex;
+  height: 28px;
+  flex: 0 0 28px;
+  grid-template-columns: none;
+  grid-template-rows: none;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 10px;
+  border-bottom: 0;
+  background: transparent;
+}
+
+.desktop:not(.system-workspace) .window-title {
+  order: 1;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 0;
+  font-size: 12px;
+}
+
+.desktop:not(.system-workspace) .window-title > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 3px;
+  border-radius: 6px;
+  background: var(--fluent-bg-tertiary);
+  color: var(--fluent-text-secondary);
+}
+
+.desktop:not(.system-workspace) .window .resize-handle--n {
+  top: 0;
+}
+
+.desktop:not(.system-workspace) .window .resize-handle--s {
+  bottom: 0;
+}
+
+.desktop:not(.system-workspace) .window .resize-handle--e {
+  right: 0;
+}
+
+.desktop:not(.system-workspace) .window .resize-handle--w {
+  left: 0;
+}
+
+.desktop:not(.system-workspace) .window-controls,
+.desktop:not(.system-workspace) .window-controls.app-window-actions {
+  order: 2;
+  display: flex;
+  align-self: center;
+  align-items: center;
+  gap: 1px;
+  margin-left: auto;
+  margin-right: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--fluent-bg-tertiary);
+}
+
+/* Pill-shaped traffic-light controls. */
+.desktop:not(.system-workspace) .window .traffic-light {
+  display: grid;
+  width: 28px;
+  height: 22px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--fluent-text-secondary);
+  cursor: default;
+  transition:
+    background var(--fluent-transition-fast),
+    color var(--fluent-transition-fast);
+}
+
+.desktop:not(.system-workspace) .window .traffic-light:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--fluent-text-primary);
+}
+
+.desktop:not(.system-workspace)[data-theme='light'] .window .traffic-light:hover {
+  background: rgba(15, 23, 42, 0.08);
+}
+
+.desktop:not(.system-workspace) .window .traffic-light--close:hover,
+.desktop:not(.system-workspace)[data-theme='light'] .window .traffic-light--close:hover {
+  background: #d94a55;
+  color: #fff;
+}
+
+.desktop:not(.system-workspace) .window .traffic-light svg {
+  width: 13px;
+  height: 13px;
+}
+
+.desktop:not(.system-workspace) .window-content {
+  border-top: 1px solid var(--fluent-border);
+}
+
+/* The desktop shell sets an inherited scrollbar-color, which makes Chromium
+   ignore the WebKit scrollbar rules. Reset it on the terminal viewport. */
+.desktop:not(.system-workspace) .xterm-viewport {
+  scrollbar-color: auto;
+}
+
+/* The terminal keeps its dark surface in both themes. */
+.desktop:not(.system-workspace) .xterm-viewport::-webkit-scrollbar {
+  width: 8px;
+}
+
+.desktop:not(.system-workspace) .xterm-viewport::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.desktop:not(.system-workspace) .xterm-viewport::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.desktop:not(.system-workspace) .xterm-viewport::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 24%);
+  background-clip: padding-box;
+}
+
+.desktop:not(.system-workspace) .xterm-viewport:hover::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 42%);
+  background-clip: padding-box;
+}
+
+.desktop:not(.system-workspace) .xterm-viewport::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* ---- Desktop surface / greeting / shortcuts ---- */
+
+.desktop:not(.system-workspace) .desktop-surface,
+.desktop:not(.system-workspace)[data-theme] .desktop-surface {
+  position: absolute;
+  inset: 0;
+  padding: 56px 44px 110px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.desktop:not(.system-workspace) .desktop-workspace {
+  display: contents;
+}
+
+/* Left column: date, clock, greeting and the on-duty roster. */
+.desktop:not(.system-workspace) .desktop-now {
+  display: grid;
+  width: 372px;
+  gap: 0;
+  pointer-events: none;
+}
+
+.desktop:not(.system-workspace) .desktop-now > * {
+  pointer-events: auto;
+}
+
+.desktop:not(.system-workspace) .desktop-greeting,
+.desktop:not(.system-workspace) .desktop-greeting:hover {
+  position: static;
+  display: grid;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  grid-template-columns: none;
+  align-items: initial;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  color: #fff;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.45);
+}
+
+.desktop:not(.system-workspace) .desktop-greeting-copy {
+  display: grid;
+  justify-items: start;
+  align-items: initial;
+  min-width: 0;
+  flex-direction: initial;
+  justify-content: initial;
+  gap: 0;
+  padding: 0;
+}
+
+.desktop:not(.system-workspace) .desktop-date,
+.desktop:not(.system-workspace)[data-theme] .desktop-date,
+.desktop:not(.system-workspace)[data-theme='dark'] .desktop-date {
+  color: rgba(255, 255, 255, 0.72);
+  opacity: 1;
+  font: 500 13px/1.4 var(--font-sans);
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.desktop:not(.system-workspace) .desktop-clock,
+.desktop:not(.system-workspace)[data-theme] .desktop-clock {
+  margin: 4px 0 8px;
+  color: #fff;
+  opacity: 1;
+  font: 300 78px/1 var(--font-num);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.42);
+}
+
+.desktop:not(.system-workspace) .desktop-greeting-copy strong,
+.desktop:not(.system-workspace)[data-theme] .desktop-greeting-copy strong {
+  color: #fff;
+  font: 600 17px/1.35 var(--font-sans);
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* On-duty digital employees (theme-aware glass card). */
+.desktop:not(.system-workspace) .desktop-roster {
+  margin-top: 30px;
+  padding: 14px 10px 8px;
+  border: 1px solid var(--fluent-border);
+  border-radius: 18px;
+  background: var(--fluent-bg-secondary);
+  color: var(--fluent-text-primary);
+  pointer-events: auto;
+  backdrop-filter: blur(var(--fluent-blur-md)) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--fluent-blur-md)) saturate(170%);
+}
+
+.desktop:not(.system-workspace) .roster-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 8px 8px;
+}
+
+.desktop:not(.system-workspace) .roster-head strong {
+  color: var(--fluent-text-primary);
+  font: 600 13px/1.3 var(--font-sans);
+}
+
+.desktop:not(.system-workspace) .roster-head span {
+  color: var(--fluent-text-secondary);
+  font: 400 12px/1.3 var(--font-sans);
+}
+
+.desktop:not(.system-workspace) .roster-list {
+  display: grid;
+  gap: 2px;
+}
+
+.desktop:not(.system-workspace) .roster-row {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--fluent-transition-fast);
+}
+
+.desktop:not(.system-workspace) .roster-row:hover {
+  background: var(--fluent-bg-tertiary);
+}
+
+.desktop:not(.system-workspace) .roster-row:focus-visible {
+  outline: 2px solid var(--focus-ring, #9ec5ff);
+  outline-offset: -2px;
+}
+
+.desktop:not(.system-workspace) .roster-row--wait {
+  --roster-tone: var(--og-amber);
+}
+
+.desktop:not(.system-workspace) .roster-row--busy {
+  --roster-tone: var(--fluent-accent);
+}
+
+.desktop:not(.system-workspace) .roster-row--failed {
+  --roster-tone: var(--og-rose);
+}
+
+.desktop:not(.system-workspace) .roster-row--idle {
+  --roster-tone: var(--fluent-text-tertiary);
+}
+
+.desktop:not(.system-workspace) .roster-row-tile {
+  position: relative;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 11px;
+  color: var(--fluent-text-primary);
+  background: transparent;
+}
+
+.desktop:not(.system-workspace) .roster-row-tile::before,
+.desktop:not(.system-workspace)[data-theme] .roster-row-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--roster-tone, var(--fluent-text-tertiary));
+  opacity: 0.22;
+}
+
+.desktop:not(.system-workspace) .roster-row-tile svg {
+  position: relative;
+  z-index: 1;
+}
+
+.desktop:not(.system-workspace) .roster-row-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.desktop:not(.system-workspace) .roster-row-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font: 600 13px/1.3 var(--font-sans);
+}
+
+.desktop:not(.system-workspace) .roster-row-name::before {
+  content: '';
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--roster-tone, var(--fluent-text-tertiary));
+}
+
+.desktop:not(.system-workspace) .roster-row-detail {
+  overflow: hidden;
+  color: var(--fluent-text-secondary);
+  font: 400 12px/1.35 var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.desktop:not(.system-workspace) .roster-row-time {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+.desktop:not(.system-workspace) .roster-row-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 11px;
+  border: 1px solid color-mix(in srgb, var(--og-amber) 28%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--og-amber) 13%, transparent);
+  color: var(--og-amber);
+  font-size: 12px;
+}
+
+/* Shortcut grid fills the desktop area to the right of the info column. */
+.desktop:not(.system-workspace) .desktop-shortcuts,
+.desktop:not(.system-workspace)[data-theme] .desktop-shortcuts {
+  position: absolute;
+  top: 56px;
+  right: 12px;
+  bottom: 110px;
+  left: 432px;
+  width: auto;
+  display: block;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.desktop:not(.system-workspace) .desktop-shortcuts-grid {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  background: none;
+  pointer-events: none;
+}
+
+.desktop:not(.system-workspace) .desktop-shortcut {
+  position: absolute;
+  box-sizing: border-box;
+  display: grid;
+  width: 72px;
+  height: 72px;
+  min-width: 0;
+  min-height: 0;
+  grid-template-columns: none;
+  align-content: center;
+  justify-items: center;
+  align-items: initial;
+  gap: 2px;
+  padding: 5px 2px 3px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: #fff;
+  text-align: center;
+  cursor: default;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background var(--fluent-transition-fast);
+}
+
+.desktop:not(.system-workspace) .desktop-shortcut:focus-visible {
+  outline: 2px solid var(--focus-ring, #9ec5ff);
+  outline-offset: 2px;
+  border-radius: 14px;
+}
+
+.desktop:not(.system-workspace) .desktop-shortcut:hover,
+.desktop:not(.system-workspace) .desktop-shortcut:active {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.desktop:not(.system-workspace) .desktop-shortcut.is-dragging,
+.desktop:not(.system-workspace)[data-theme] .desktop-shortcut.is-dragging {
+  z-index: 10;
+  cursor: grabbing;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: 0 14px 30px rgb(0 0 0 / 35%);
+  transform: scale(1.05);
+  transition: none;
+}
+
+.desktop:not(.system-workspace) .desktop-shortcut.is-selected,
+.desktop:not(.system-workspace)[data-theme] .desktop-shortcut.is-selected {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--fluent-border-strong);
+  box-shadow: none;
+  color: #fff;
+}
+
+.desktop:not(.system-workspace) .desktop-shortcut-icon,
+.desktop:not(.system-workspace)[data-theme] .desktop-shortcut-icon {
+  position: relative;
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  color: #fff;
+  background: transparent;
+  box-shadow: none;
+}
+
+.desktop:not(.system-workspace) .desktop-shortcut-icon::before,
+.desktop:not(.system-workspace)[data-theme] .desktop-shortcut-icon::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--fluent-app-accent, var(--fluent-accent));
+  opacity: 0.28;
+}
+
+.desktop:not(.system-workspace) .desktop-shortcut-icon svg {
+  position: relative;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 28%));
+}
+
+.desktop:not(.system-workspace) .desktop-shortcut-label,
+.desktop:not(.system-workspace)[data-theme] .desktop-shortcut-label {
+  max-width: 68px;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.72);
+  font: 500 11.5px/1.2 var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 50%);
+}
+
+/* ---- Launchpad ---- */
+
+.desktop:not(.system-workspace) .launchpad,
+.desktop:not(.system-workspace)[data-theme] .launchpad {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: start center;
+  padding-top: 9vh;
+  background: rgba(4, 6, 9, 0.5);
+  color: #fff;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.desktop:not(.system-workspace) .launchpad-search {
+  border: 1px solid var(--fluent-border);
+  border-radius: 14px;
+  background: var(--fluent-bg-tertiary);
+  color: var(--fluent-text-primary);
+}
+
+.desktop:not(.system-workspace) .launchpad-search input,
+.desktop:not(.system-workspace) .launchpad-search input::placeholder {
+  color: var(--fluent-text-primary);
+}
+
+.desktop:not(.system-workspace) .launchpad-search input::placeholder {
+  color: var(--fluent-text-tertiary);
+}
+
+.desktop:not(.system-workspace) .launchpad-icon,
+.desktop:not(.system-workspace)[data-theme] .launchpad-icon {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  width: 60px;
+  height: 60px;
+  place-items: center;
+  overflow: hidden;
+  border: 0;
+  border-radius: 18px;
+  color: var(--fluent-text-primary);
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.desktop:not(.system-workspace) .launchpad-icon::before,
+.desktop:not(.system-workspace)[data-theme] .launchpad-icon::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--fluent-app-accent, var(--fluent-accent));
+  opacity: 0.26;
+}
+
+.desktop:not(.system-workspace) .launchpad-icon svg {
+  position: relative;
+  width: 28px;
+  height: 28px;
+}
+
+.desktop:not(.system-workspace) .launchpad-app:hover .launchpad-icon {
+  box-shadow: none;
+  transform: none;
+}
+
+/* ---- Side panels (account / notification) ---- */
+
+.desktop:not(.system-workspace)[data-theme] > .account-menu {
+  top: auto;
+  right: 16px;
+  bottom: 84px;
+  max-height: min(520px, calc(100vh - 120px));
+  padding: 12px;
+  border: 1px solid var(--fluent-border);
+  border-radius: 18px;
+  background: var(--fluent-bg-panel);
+  color: var(--fluent-text-primary);
+  box-shadow: var(--fluent-shadow-xl);
+  backdrop-filter: blur(var(--fluent-blur-lg)) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--fluent-blur-lg)) saturate(170%);
+}
+
+.desktop:not(.system-workspace)[data-theme] > .notification-panel {
+  top: auto;
+  right: 16px;
+  bottom: 98px;
+  width: 372px;
+  max-height: min(640px, calc(100vh - 120px));
+  height: auto;
+  border: 1px solid var(--fluent-border);
+  border-radius: 20px;
+  background: var(--fluent-bg-panel);
+  color: var(--fluent-text-primary);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 22px 50px -14px rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(var(--fluent-blur-lg)) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--fluent-blur-lg)) saturate(170%);
+}
+
+.desktop:not(.system-workspace) .command-palette {
+  border: 1px solid var(--fluent-border);
+  border-radius: var(--fluent-radius-lg);
+  background: var(--fluent-bg-panel);
+  backdrop-filter: blur(var(--fluent-blur-lg)) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--fluent-blur-lg)) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 22px 50px -14px rgba(0, 0, 0, 0.8);
+}
+
+/* The input suppresses its own ring, so the palette shows keyboard focus. */
+.desktop:not(.system-workspace) .command-palette:focus-within {
+  border-color: var(--focus-ring, #9ec5ff);
+}
+
+.desktop:not(.system-workspace) .command-input {
+  border-bottom-color: var(--fluent-border);
+  color: var(--fluent-text-primary);
+}
+
+.desktop:not(.system-workspace) .command-input::placeholder {
+  color: var(--fluent-text-tertiary);
+}
+
+.desktop:not(.system-workspace) .command-input:focus-visible {
+  outline: none;
+}
+
+.desktop:not(.system-workspace) .command-item {
+  color: var(--fluent-text-primary);
+}
+
+.desktop:not(.system-workspace) .command-item.is-selected {
+  background: var(--fluent-accent-soft);
+  color: var(--fluent-text-primary);
+}
+
+.desktop:not(.system-workspace) .command-item.is-selected .command-icon {
+  background: var(--fluent-bg-tertiary);
+}
+
+.desktop:not(.system-workspace) .command-hint {
+  color: var(--fluent-text-tertiary);
+}
+
+.desktop:not(.system-workspace) .command-item.is-selected .command-hint {
+  color: var(--fluent-text-secondary);
+}
+
+.desktop:not(.system-workspace) .command-empty {
+  color: var(--fluent-text-tertiary);
+}
+
+@media (max-width: 900px) {
+  .desktop:not(.system-workspace) .desktop-shortcuts,
+  .desktop:not(.system-workspace)[data-theme] .desktop-shortcuts {
+    left: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  .desktop:not(.system-workspace) .fluent-notification-panel,
+  .desktop:not(.system-workspace)[data-theme] > .notification-panel {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-width: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .desktop:not(.system-workspace) .desktop-surface,
+  .desktop:not(.system-workspace)[data-theme] .desktop-surface {
+    position: absolute;
+    inset: 0;
+    display: block;
+    padding: 20px 12px 96px;
+    overflow: visible;
+  }
+
+  .desktop:not(.system-workspace) .desktop-now,
+  .desktop:not(.system-workspace)[data-theme] .desktop-now {
+    width: 100%;
+  }
+
+  .desktop:not(.system-workspace) .desktop-clock,
+  .desktop:not(.system-workspace)[data-theme] .desktop-clock {
+    font-size: 56px;
+  }
+
+  .desktop:not(.system-workspace) .desktop-greeting,
+  .desktop:not(.system-workspace) .desktop-greeting:hover {
+    width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .desktop:not(.system-workspace) .desktop-shortcuts,
+  .desktop:not(.system-workspace)[data-theme] .desktop-shortcuts {
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    width: 100%;
+    height: 216px;
+    margin-top: 16px;
+  }
+}

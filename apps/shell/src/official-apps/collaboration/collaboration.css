@@ -1,0 +1,310 @@
+.collaboration {
+  --room-blue: #293c68;
+  --room-paper: #faf9f7;
+  --room-lilac: #ececf7;
+  --room-line: #d9dbe4;
+  --room-ink: #222b42;
+  --room-muted: #555e72;
+  min-height: 100%;
+  background: var(--room-paper);
+  color: var(--room-ink);
+  container: collaboration / inline-size;
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+
+.collaboration :is(h1, h2, h3, p, ol, ul) {
+  margin: 0;
+}
+.collaboration :is(ol, ul) {
+  padding: 0;
+  list-style: none;
+}
+.collaboration h1 {
+  font-size: 17px;
+  font-weight: 630;
+}
+.collaboration h2 {
+  overflow-wrap: anywhere;
+  font-size: 18px;
+}
+.collaboration h3 {
+  font-size: 15px;
+}
+.collaboration small {
+  color: var(--room-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.collaboration-banner,
+.collaboration-section-bar,
+.collaboration-room-bar,
+.collaboration-message-meta,
+.collaboration-file-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.collaboration-banner {
+  padding: 14px 20px;
+  color: white;
+  background: var(--room-blue);
+}
+
+.collaboration-layout {
+  display: grid;
+  min-height: calc(100% - 50px);
+  grid-template-columns: minmax(172px, 23%) minmax(0, 1fr);
+}
+.collaboration-sidebar {
+  min-width: 0;
+  padding: 16px;
+  background: var(--room-lilac);
+}
+.collaboration-room {
+  min-width: 0;
+}
+.collaboration-section-bar,
+.collaboration-room-bar,
+.collaboration-message-meta {
+  justify-content: space-between;
+}
+.collaboration-room-bar {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--room-line);
+}
+.collaboration-section-bar {
+  margin-bottom: 10px;
+}
+
+.collaboration-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(216px, 34%);
+  min-height: 400px;
+}
+.collaboration-thread {
+  min-width: 0;
+  padding: 16px 18px;
+}
+.collaboration-context {
+  min-width: 0;
+  border-left: 1px solid var(--room-line);
+}
+.collaboration-context > section {
+  padding: 16px;
+  border-bottom: 1px solid var(--room-line);
+}
+.collaboration-preview {
+  grid-column: 1 / -1;
+  padding: 16px 18px;
+  border-top: 1px solid var(--room-line);
+}
+.collaboration-preview pre {
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.collaboration button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  border: 1px solid var(--room-line);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.collaboration button:disabled {
+  cursor: default;
+  opacity: 0.56;
+}
+.collaboration button:not(:disabled):hover {
+  border-color: var(--room-blue);
+}
+.collaboration :is(button, input, select, textarea):focus-visible {
+  outline: 2px solid #4b59a0;
+  outline-offset: 2px;
+}
+.collaboration .collaboration-primary {
+  padding: 4px 10px;
+  border-color: var(--room-blue);
+  background: var(--room-blue);
+  color: white;
+}
+.collaboration-secondary {
+  padding: 3px 8px;
+}
+.collaboration .collaboration-icon {
+  flex: 0 0 32px;
+  width: 32px;
+}
+.collaboration-room-list button {
+  justify-content: flex-start;
+  width: 100%;
+  margin-bottom: 5px;
+  padding: 6px 9px;
+  text-align: left;
+  border-color: transparent;
+}
+.collaboration-room-list button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.collaboration-room-list button svg {
+  flex-shrink: 0;
+}
+.collaboration-room-list [aria-current='true'] {
+  background: var(--room-blue);
+  color: white;
+}
+
+.collaboration .collaboration-empty,
+.collaboration .collaboration-notice {
+  padding: 8px 0;
+  color: var(--room-muted);
+  font-size: 13px;
+}
+.collaboration .collaboration-notice {
+  color: #8c2736;
+  overflow-wrap: anywhere;
+}
+.collaboration-room > .collaboration-notice {
+  padding-inline: 18px;
+}
+.collaboration .collaboration-notice[role='status'] {
+  color: var(--room-muted);
+}
+.collaboration-no-room {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 12px;
+  min-height: 260px;
+  padding: 24px;
+}
+.collaboration-no-room p {
+  color: var(--room-muted);
+}
+
+.collaboration-form {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.collaboration-form label {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  font-size: 13px;
+}
+.collaboration-form :is(input, textarea, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 6px 9px;
+  border: 1px solid var(--room-line);
+  border-radius: 5px;
+  background: #fff;
+  color: var(--room-ink);
+  font: inherit;
+}
+.collaboration-form textarea {
+  resize: vertical;
+}
+.collaboration-create {
+  margin-top: 16px;
+}
+.collaboration-compose {
+  margin-top: 15px;
+}
+.collaboration-members {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px !important;
+}
+.collaboration-members li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.collaboration-thread-items li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--room-line);
+}
+.collaboration-message-meta {
+  flex-wrap: wrap;
+}
+.collaboration-message-meta time {
+  font-size: 12px;
+  color: var(--room-muted);
+}
+.collaboration-thread-items p {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.collaboration-artifacts li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--room-line);
+}
+.collaboration-artifacts :is(strong, small) {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.collaboration-file-actions {
+  margin-top: 5px;
+}
+.collaboration-picker {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+}
+.collaboration-picker button {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
+@container collaboration (max-width: 760px) {
+  .collaboration-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .collaboration-context {
+    border-top: 1px solid var(--room-line);
+    border-left: 0;
+  }
+}
+@container collaboration (max-width: 515px) {
+  .collaboration-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .collaboration-sidebar {
+    padding: 12px;
+  }
+  .collaboration-room-list {
+    display: flex;
+    gap: 4px;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .collaboration-room-list button {
+    max-width: 160px;
+  }
+  .collaboration-create {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    margin-top: 8px;
+  }
+  .collaboration-room-bar,
+  .collaboration-thread {
+    padding-inline: 12px;
+  }
+}

@@ -1,0 +1,16 @@
+[Unit]
+Description=Apply the GitHub-approved Digital Employee OS release
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+UMask=0077
+StateDirectory=deos-deploy
+StateDirectoryMode=0700
+EnvironmentFile=/etc/deos/deploy.env
+ExecStart=/usr/local/sbin/deos-deploy
+TimeoutStartSec=30min

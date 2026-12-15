@@ -1,0 +1,70 @@
+{
+  "name": "digital-employee-os",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "version": "0.0.0",
+  "description": "Digital Employee OS monorepo",
+  "workspaces": [
+    "apps/shell",
+    "packages/ui",
+    "packages/tokens",
+    "packages/contracts"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @deos/shell",
+    "build": "npm run build --workspace @deos/shell",
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck --workspace @deos/shell",
+    "test": "npm run test:web && npm run test:contracts",
+    "test:web": "npm run test --workspace @deos/shell",
+    "test:contracts": "node --test scripts/control-plane-route-contract.test.mjs scripts/official-gateway-openapi.test.mjs && node scripts/validate-contracts.mjs",
+    "test:contracts:compatibility": "node --test scripts/published-openapi-compatibility.test.mjs && node scripts/published-openapi-compatibility.mjs",
+    "test:xunxing": "go -C apps/control-plane test -count=1 ./internal/cloudagent/dialog ./internal/cloudagent/dialogofficial ./internal/cloudagent/qiyaoengine",
+    "package:dlc-sdk": "node scripts/package-dlc-sdk.mjs",
+    "test:e2e": "playwright test --config=playwright.config.ts",
+    "test:e2e:real-stack": "node scripts/real-stack-e2e.mjs",
+    "test:e2e:formal-workspace": "playwright test --config=playwright.formal-workspace.config.ts",
+    "test:xunxing-ledger": "playwright test --config=playwright.xunxing-ledger.config.ts",
+    "test:perf": "playwright test --config=playwright.perf.config.ts",
+    "security": "bash scripts/security-check.sh",
+    "check:images": "node scripts/check-pinned-images.mjs",
+    "security:base-images": "bash scripts/scan-base-images.sh",
+    "check:docs": "node --test scripts/check-doc-links.test.mjs && node scripts/check-doc-links.mjs",
+    "check:repo": "node scripts/check.mjs repo",
+    "check:go": "node scripts/check.mjs go",
+    "check:postgres": "node scripts/check.mjs postgres",
+    "check:full": "node scripts/check.mjs full",
+    "check:artifacts": "node scripts/check.mjs artifacts",
+    "compose:full": "docker compose -f deploy/local/compose.yaml -f deploy/local/compose-qiyao-ai-engine.yaml -f deploy/local/compose-qiyao-programs.yaml up -d --wait --build",
+    "compose:full:stop": "docker compose -f deploy/local/compose.yaml -f deploy/local/compose-qiyao-ai-engine.yaml -f deploy/local/compose-qiyao-programs.yaml stop",
+    "compose:ai": "docker compose -f deploy/local/compose.yaml -f deploy/local/compose-qiyao-ai-engine.yaml -f deploy/local/compose-qiyao-programs.yaml -f deploy/local/compose-qiyao-workspace-ai.yaml up -d --wait --build",
+    "compose:ai:stop": "docker compose -f deploy/local/compose.yaml -f deploy/local/compose-qiyao-ai-engine.yaml -f deploy/local/compose-qiyao-programs.yaml -f deploy/local/compose-qiyao-workspace-ai.yaml stop",
+    "format": "prettier --write .",
+    "format:check": "prettier --check --end-of-line auto .",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build && npm run format:check"
+  },
+  "devDependencies": {
+    "@apidevtools/swagger-parser": "^10.1.0",
+    "@eslint/js": "^9.17.0",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^22.10.0",
+    "ajv": "^8.17.1",
+    "ajv-formats": "^3.0.1",
+    "eslint": "^9.17.0",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "eslint-plugin-react-refresh": "^0.4.16",
+    "globals": "^15.14.0",
+    "js-yaml": "^4.3.2",
+    "prettier": "^3.4.2",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.0"
+  },
+  "overrides": {
+    "image-size": "^2.1.0",
+    "cross-spawn": "^7.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

@@ -1,0 +1,193 @@
+openapi: 3.0.3
+info:
+  title: DEOS Agentd API
+  version: 0.1.0
+  description: |
+    M5.2 契约：租户容器内的轻量守护进程（agentd）。
+    agentd 只绑定回环地址，加载租户配置、短期令牌、员工与技能清单，预热本地缓存并暴露只读状态接口。
+    令牌值、技能提示词永不出现在 API、日志与缓存快照中；/v1/manifest 只返回提示词摘要与长度。
+    /readyz 在短期令牌过期时返回 503，节点代理会据此判定工作负载未就绪。
+servers:
+  - url: http://127.0.0.1:18081
+security: []
+
+paths:
+  /healthz:
+    get:
+      operationId: healthz
+      summary: 进程存活
+      responses:
+        '200':
+          description: 进程存活
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+
+  /readyz:
+    get:
+      operationId: readyz
+      summary: 就绪状态（配置与缓存已加载，租户令牌有效）
+      responses:
+        '200':
+          description: 就绪
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ready'
+        '503':
+          description: 租户令牌过期
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ready'
+
+  /v1/info:
+    get:
+      operationId: getInfo
+      summary: 租户身份、版本、缓存与进程内存
+      responses:
+        '200':
+          description: 状态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Info'
+
+  /v1/manifest:
+    get:
+      operationId: getManifest
+      summary: 缓存的员工与技能清单（不含提示词）
+      responses:
+        '200':
+          description: 清单
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Manifest'
+
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          example: ok
+
+    Ready:
+      type: object
+      required: [status, tenantId, expiresAt]
+      properties:
+        status:
+          type: string
+          enum: [ready, not_ready]
+        tenantId:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          description: 未就绪原因，例如 tenant_token_expired。
+
+    CacheStats:
+      type: object
+      required: [entries, bytes]
+      properties:
+        entries:
+          type: integer
+        bytes:
+          type: integer
+          format: int64
+
+    Info:
+      type: object
+      required:
+        [
+          tenantId,
+          employeeSet,
+          version,
+          uptimeSeconds,
+          ready,
+          tokenExpiresAt,
+          employees,
+          skills,
+          cache,
+          rssBytes,
+        ]
+      properties:
+        tenantId:
+          type: string
+        employeeSet:
+          type: string
+        version:
+          type: string
+        uptimeSeconds:
+          type: number
+        ready:
+          type: boolean
+        readinessReason:
+          type: string
+        tokenExpiresAt:
+          type: string
+          format: date-time
+        employees:
+          type: integer
+        skills:
+          type: integer
+        cache:
+          $ref: '#/components/schemas/CacheStats'
+        rssBytes:
+          type: integer
+          format: int64
+          description: 当前进程峰值 RSS，用于容器内存预算自检。
+
+    EmployeeView:
+      type: object
+      required: [id, name, skills]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        skills:
+          type: array
+          items:
+            type: string
+
+    SkillView:
+      type: object
+      required: [id, name, promptDigest, promptBytes]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        promptDigest:
+          type: string
+          description: 提示词 SHA-256 前缀，用于校验缓存一致性。
+        promptBytes:
+          type: integer
+
+    Manifest:
+      type: object
+      required: [tenantId, employeeSet, employees, skills]
+      properties:
+        tenantId:
+          type: string
+        employeeSet:
+          type: string
+        employees:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmployeeView'
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillView'

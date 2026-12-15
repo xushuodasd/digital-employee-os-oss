@@ -1,0 +1,130 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://deos.local/schemas/app-manifest.schema.json",
+  "title": "AppManifest",
+  "description": "数字员工 OS 应用运行时清单。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifestVersion", "id", "name", "version", "type", "entry", "permissions"],
+  "properties": {
+    "manifestVersion": {
+      "const": 1
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,63}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "type": {
+      "type": "string",
+      "enum": ["native", "remote", "agent", "widget", "command"]
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "icon": {
+      "type": "string",
+      "minLength": 1
+    },
+    "entry": {
+      "type": "string",
+      "minLength": 1
+    },
+    "distribution": {
+      "type": "string",
+      "enum": ["builtin", "remote"],
+      "default": "builtin",
+      "description": "builtin 表示随核心发布、按租户安装；remote 预留给后续远程包。"
+    },
+    "minCoreVersion": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "应用要求的最低核心版本，低于该版本的核心拒绝安装。"
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$"
+      },
+      "uniqueItems": true
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "type": "integer",
+          "minimum": 320
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 240
+        },
+        "singleton": {
+          "type": "boolean"
+        }
+      }
+    },
+    "aiActions": {
+      "type": "array",
+      "items": {
+        "$ref": "https://deos.local/schemas/ai-action.schema.json"
+      }
+    },
+    "widgets": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "anyOf": [
+          {
+            "properties": {
+              "distribution": {
+                "const": "remote"
+              }
+            }
+          },
+          {
+            "properties": {
+              "type": {
+                "const": "remote"
+              }
+            }
+          }
+        ]
+      },
+      "then": {
+        "properties": {
+          "entry": {
+            "pattern": "^https?://[^\\s]+$",
+            "description": "远程应用入口必须是绝对 HTTP(S) URL；生产仅允许 HTTPS。"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+# Opt-in for Linux Web programs. Layer after compose-qiyao-ai-engine.yaml.
+services:
+  api:
+    environment:
+      DEOS_QIYAO_PROGRAM_IMAGE: ${DEOS_QIYAO_PROGRAM_IMAGE:-python:3.12-alpine}
+      DEOS_LOCAL_WORKSPACE_WEB_ORIGIN: ${DEOS_LOCAL_WORKSPACE_WEB_ORIGIN:-http://ws-{id}.localhost:18981}
+      PERSONAL_PROGRAM_FRAME_ORIGIN: ${PERSONAL_PROGRAM_FRAME_ORIGIN:-http://127.0.0.1:5173}
+      DEOS_QIYAO_AI_ENGINE_MODE: ${DEOS_QIYAO_AI_ENGINE_MODE:-workspace}
+  dialog-worker:
+    environment:
+      DEOS_QIYAO_PROGRAM_IMAGE: ${DEOS_QIYAO_PROGRAM_IMAGE:-python:3.12-alpine}
+      DEOS_QIYAO_AI_ENGINE_MODE: ${DEOS_QIYAO_AI_ENGINE_MODE:-workspace}

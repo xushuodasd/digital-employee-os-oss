@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>七曜 OS · 曜石玻璃外壳预览</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --obsidian: #05070a;
+  --glass: rgba(19, 23, 32, 0.62);
+  --glass-strong: rgba(15, 19, 27, 0.8);
+  --hair: rgba(255, 255, 255, 0.075);
+  --hair-strong: rgba(255, 255, 255, 0.15);
+  --ink: #e8edf5;
+  --ink-2: #9aa6b8;
+  --ink-3: #6c7890;
+  --frost: #a9cdff;
+  --violet: #cdbdff;
+  --jade: #7fe3c4;
+  --amber: #ffc98a;
+  --rose: #ff9dab;
+  --r-win: 14px;
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  --font-num: "Bahnschrift", "DIN Alternate", "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--obsidian);
+  color: var(--ink);
+  font: 13px/1.5 var(--font-ui);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--frost); outline-offset: 2px; }
+[hidden] { display: none !important; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 6px; border: 3px solid transparent; background-clip: content-box; }
+
+/* ---------- Wallpaper ---------- */
+.wallpaper {
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(110% 85% at 10% 110%, rgba(72, 108, 168, 0.5), transparent 58%),
+    radial-gradient(75% 60% at 90% -10%, rgba(120, 96, 184, 0.3), transparent 60%),
+    radial-gradient(55% 45% at 72% 88%, rgba(56, 150, 136, 0.18), transparent 62%),
+    linear-gradient(160deg, #0a0e15 0%, #05070a 55%, #040609 100%);
+}
+.wallpaper::before {
+  content: ""; position: absolute; inset: -20%;
+  background: linear-gradient(115deg, transparent 43%, rgba(170, 200, 255, 0.045) 48%, rgba(200, 180, 255, 0.03) 52%, transparent 57%);
+}
+.wallpaper::after {
+  content: ""; position: absolute; inset: 0; opacity: 0.55; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .2 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* ---------- Shared pieces ---------- */
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(30px) saturate(170%);
+  backdrop-filter: blur(30px) saturate(170%);
+  border: 1px solid var(--hair);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 44px -18px rgba(0, 0, 0, 0.7);
+}
+.tile {
+  flex: none; display: grid; place-items: center;
+  color: var(--c, var(--frost));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--c, var(--frost)) 30%, transparent), color-mix(in srgb, var(--c, var(--frost)) 8%, transparent));
+  border: 1px solid color-mix(in srgb, var(--c, var(--frost)) 32%, transparent);
+}
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px;
+  border-radius: 999px; font-size: 11.5px; white-space: nowrap;
+  color: var(--c, var(--frost));
+  background: color-mix(in srgb, var(--c, var(--frost)) 13%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c, var(--frost)) 26%, transparent);
+}
+.chip i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--jade); box-shadow: 0 0 0 3px rgba(127, 227, 196, 0.14); }
+.dot--wait { background: var(--amber); box-shadow: 0 0 0 3px rgba(255, 201, 138, 0.14); }
+.dot--idle { background: #6b7690; box-shadow: none; }
+.btn { height: 30px; padding: 0 13px; border-radius: 9px; font-size: 12.5px; border: 1px solid var(--hair-strong); color: var(--ink); }
+.btn:hover { background: rgba(255, 255, 255, 0.06); }
+.btn--primary { background: var(--frost); border-color: transparent; color: #0b1320; font-weight: 600; }
+.btn--primary:hover { background: #c2dbff; }
+
+/* ---------- Desktop surface ---------- */
+.surface {
+  position: fixed; inset: 0; padding: 56px 44px 110px;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  pointer-events: none;
+}
+.surface > * { pointer-events: auto; }
+.now { width: 372px; }
+.now-date { font-size: 13px; color: var(--ink-2); letter-spacing: 0.02em; }
+.now-time { margin: 4px 0 8px; font: 300 78px/1 var(--font-num); letter-spacing: -0.01em; }
+.now-hello { font-size: 17px; font-weight: 600; }
+.now-hello span { font-weight: 400; color: var(--ink-2); }
+
+.roster { margin-top: 30px; border-radius: 18px; padding: 14px 10px 8px; }
+.roster-head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 8px 8px; }
+.roster-head strong { font-size: 13px; font-weight: 600; }
+.roster-head span { font-size: 12px; color: var(--ink-2); }
+.worker { display: grid; grid-template-columns: 36px 1fr auto; gap: 12px; align-items: center; padding: 9px 8px; border-radius: 12px; }
+.worker:hover { background: rgba(255, 255, 255, 0.04); }
+.worker .tile { width: 36px; height: 36px; border-radius: 11px; }
+.worker-name { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.worker-task { margin-top: 1px; font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.progress { height: 2px; margin-top: 6px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--frost), var(--violet)); }
+.mini-btn { height: 26px; padding: 0 11px; border-radius: 8px; font-size: 12px; color: var(--amber); background: rgba(255, 201, 138, 0.13); border: 1px solid rgba(255, 201, 138, 0.28); }
+.mini-btn:hover { background: rgba(255, 201, 138, 0.2); }
+
+.rail { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.rail button { width: 78px; padding: 8px 4px; border-radius: 14px; display: grid; justify-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-2); }
+.rail button:hover { background: rgba(255, 255, 255, 0.05); color: var(--ink); }
+.rail .tile { width: 46px; height: 46px; border-radius: 14px; }
+
+/* ---------- Windows ---------- */
+.window {
+  position: absolute; display: flex; flex-direction: column;
+  max-width: calc(100vw - 24px); max-height: calc(100vh - 110px);
+  border-radius: var(--r-win); overflow: hidden;
+  transition: opacity 0.16s ease, transform 0.16s ease, box-shadow 0.2s ease;
+}
+.window.is-active { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 30px 80px -20px rgba(0, 0, 0, 0.82), 0 10px 28px rgba(0, 0, 0, 0.5); }
+.window.is-active::before {
+  content: ""; position: absolute; inset: 0; z-index: 5; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: linear-gradient(130deg, rgba(169, 205, 255, 0.78), rgba(205, 189, 255, 0.34) 38%, rgba(127, 227, 196, 0.26) 68%, rgba(255, 255, 255, 0.08));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+.window.is-min { opacity: 0; transform: translateY(34px) scale(0.94); pointer-events: none; }
+.window.is-drag { transition: none; }
+.titlebar { flex: none; height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 12px; cursor: default; }
+.titlebar .tile { width: 26px; height: 26px; border-radius: 8px; }
+.title { font-size: 13px; font-weight: 600; }
+.sub { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+.titlebar .spacer { flex: 1; }
+.window:not(.is-active) .titlebar { color: var(--ink-2); }
+.window:not(.is-active) .titlebar .tile { opacity: 0.6; }
+.controls { display: flex; gap: 2px; padding: 3px; border-radius: 11px; background: rgba(255, 255, 255, 0.035); }
+.controls button { width: 32px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--ink-2); }
+.controls button:hover { background: rgba(255, 255, 255, 0.09); color: var(--ink); }
+.controls button[data-act="close"]:hover { background: #d94a55; color: #fff; }
+.body { flex: 1; min-height: 0; overflow: auto; background: rgba(7, 9, 13, 0.42); border-top: 1px solid rgba(255, 255, 255, 0.05); user-select: text; }
+
+/* Chat window */
+.chat { display: flex; flex-direction: column; height: 100%; }
+.chat-scroll { flex: 1; min-height: 0; overflow: auto; padding: 18px 22px; display: flex; flex-direction: column; gap: 16px; }
+.msg { max-width: 80%; }
+.msg--me { align-self: flex-end; padding: 9px 13px; border-radius: 14px 14px 4px 14px; background: rgba(169, 205, 255, 0.12); border: 1px solid rgba(169, 205, 255, 0.18); }
+.msg-who { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12.5px; font-weight: 600; }
+.msg-who .tile { width: 22px; height: 22px; border-radius: 7px; }
+.msg p { margin: 0 0 10px; line-height: 1.65; }
+.steps { display: grid; gap: 7px; padding: 11px 13px; border-radius: 12px; font-size: 12.5px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--hair); }
+.step { display: flex; align-items: center; gap: 9px; color: var(--ink-3); }
+.step.done { color: var(--ink-2); }
+.step.now { color: var(--ink); }
+.step em { margin-left: auto; font-style: normal; font-family: var(--font-num); color: var(--ink-2); }
+.step .mk { flex: none; width: 14px; height: 14px; display: grid; place-items: center; color: var(--jade); }
+.step.now .mk { color: var(--frost); animation: breathe 1.4s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: 0.35; } }
+.risk { display: grid; gap: 6px; margin-bottom: 12px; }
+.risk-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 11px; background: rgba(255, 157, 171, 0.07); border: 1px solid rgba(255, 157, 171, 0.16); }
+.risk-row b { font: 500 13px var(--font-num); }
+.risk-row span { color: var(--ink-2); font-size: 12.5px; }
+.risk-row .amt { margin-left: auto; font: 500 13px var(--font-num); }
+.msg-actions { display: flex; gap: 8px; }
+.composer { flex: none; margin: 0 18px 16px; height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 7px 0 16px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--hair); }
+.composer input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--ink); font: inherit; }
+.composer input::placeholder { color: var(--ink-3); }
+.send { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--frost); color: #0b1320; }
+.send:hover { background: #c2dbff; }
+
+/* Sheet window */
+.sheet { display: flex; flex-direction: column; height: 100%; }
+.sheet-bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--hair); }
+.seg { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
+.seg button { padding: 4px 11px; border-radius: 7px; font-size: 12px; color: var(--ink-2); }
+.seg button.on { background: rgba(255, 255, 255, 0.1); color: var(--ink); }
+.sheet-bar .spacer { flex: 1; }
+.sheet table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.sheet th { position: sticky; top: 0; padding: 9px 16px; text-align: left; font-size: 12px; font-weight: 500; color: var(--ink-2); background: rgba(13, 16, 23, 0.92); border-bottom: 1px solid var(--hair); }
+.sheet td { padding: 10px 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); white-space: nowrap; }
+.sheet td.num { font-family: var(--font-num); text-align: right; }
+.sheet td.id { font-family: var(--font-num); color: var(--ink-2); }
+.sheet tbody tr:hover td { background: rgba(255, 255, 255, 0.025); }
+.sheet-foot { margin-top: auto; display: flex; justify-content: space-between; padding: 10px 16px; font-size: 12px; color: var(--ink-2); border-top: 1px solid var(--hair); }
+
+/* Terminal window */
+.term { padding: 14px 16px; font: 12.5px/1.75 var(--font-mono); color: #c9d3e2; white-space: pre-wrap; }
+.term .p { color: var(--jade); }
+.term .dim { color: var(--ink-3); }
+.term .warn { color: var(--amber); }
+.term .ok { color: var(--jade); }
+
+.placeholder { height: 100%; display: grid; place-items: center; color: var(--ink-2); font-size: 13px; }
+
+/* ---------- Dock ---------- */
+.dock {
+  position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 1000;
+  display: flex; align-items: center; gap: 6px; height: 64px; padding: 0 10px;
+  border-radius: 22px; background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%);
+  border: 1px solid var(--hair);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 22px 50px -14px rgba(0, 0, 0, 0.8);
+}
+.dock-btn { position: relative; flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; color: var(--ink-2); transition: background 0.14s, transform 0.14s, color 0.14s; }
+.dock-btn:hover { background: rgba(255, 255, 255, 0.07); color: var(--ink); transform: translateY(-2px); }
+.dock-btn.is-on { background: rgba(255, 255, 255, 0.09); color: var(--ink); }
+.dock-btn .tile { width: 38px; height: 38px; border-radius: 12px; }
+.dock-start .tile { color: #0b1320; border-color: transparent; background: linear-gradient(140deg, #a9cdff, #cdbdff); }
+.dock-btn .run { position: absolute; bottom: 1px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 2px; background: rgba(255, 255, 255, 0.45); transition: width 0.16s, margin 0.16s, background 0.16s; }
+.dock-btn.is-front .run { width: 16px; margin-left: -8px; background: var(--frost); }
+.dock-sep { flex: none; width: 1px; height: 28px; margin: 0 4px; background: var(--hair); }
+.dock-clock { width: auto; padding: 0 10px; display: grid; justify-items: end; gap: 0; }
+.dock-clock b { font: 500 15px/1.2 var(--font-num); letter-spacing: 0.03em; color: var(--ink); }
+.dock-clock span { font-size: 11px; color: var(--ink-2); }
+.avatar { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 700; color: #0b1320; background: linear-gradient(140deg, var(--frost), var(--violet)); }
+.badge { position: absolute; top: 4px; right: 4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; display: grid; place-items: center; font-size: 10.5px; font-weight: 700; color: #2a0710; background: var(--rose); border: 2px solid #11151d; }
+[data-tip]:hover::after {
+  content: attr(data-tip); position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%);
+  padding: 5px 9px; border-radius: 8px; font-size: 12px; white-space: nowrap; color: var(--ink);
+  background: rgba(12, 15, 21, 0.94); border: 1px solid var(--hair-strong); pointer-events: none;
+}
+
+/* ---------- Launchpad ---------- */
+.launchpad { position: fixed; inset: 0; z-index: 900; display: grid; place-items: start center; padding-top: 9vh; background: rgba(4, 6, 9, 0.5); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.lp-panel { width: min(900px, 92vw); border-radius: 24px; padding: 22px 26px 28px; background: var(--glass-strong); }
+.lp-search { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 14px; color: var(--ink-2); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--hair); }
+.lp-search input { flex: 1; background: none; border: 0; outline: 0; color: var(--ink); font: inherit; }
+.lp-search input::placeholder { color: var(--ink-3); }
+.lp-grid { margin-top: 20px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.lp-app { padding: 14px 6px 12px; border-radius: 16px; display: grid; justify-items: center; gap: 9px; font-size: 12.5px; }
+.lp-app:hover { background: rgba(255, 255, 255, 0.06); }
+.lp-app .tile { width: 60px; height: 60px; border-radius: 18px; }
+.lp-empty { padding: 28px; text-align: center; color: var(--ink-2); }
+
+/* ---------- Notification center ---------- */
+.nc { position: fixed; right: 16px; bottom: 98px; width: 372px; max-height: calc(100vh - 120px); z-index: 950; display: flex; flex-direction: column; padding: 16px 12px 12px; border-radius: 20px; background: var(--glass-strong); }
+.nc-head { flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 8px 12px; }
+.nc-head strong { font-size: 15px; }
+.nc-head button { font-size: 12px; color: var(--frost); padding: 4px 8px; border-radius: 8px; }
+.nc-head button:hover { background: rgba(169, 205, 255, 0.1); }
+.nc-list { flex: 1; min-height: 0; overflow: auto; display: grid; gap: 6px; align-content: start; }
+.nc-group { padding: 8px 8px 2px; font-size: 11.5px; color: var(--ink-3); }
+.nc-item { display: grid; grid-template-columns: 34px 1fr; gap: 11px; padding: 11px 10px; border-radius: 14px; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.045); }
+.nc-item.unread { background: rgba(169, 205, 255, 0.07); border-color: rgba(169, 205, 255, 0.15); }
+.nc-item .tile { width: 34px; height: 34px; border-radius: 10px; }
+.nc-item strong { display: block; font-size: 12.5px; font-weight: 600; }
+.nc-item p { margin: 2px 0 4px; font-size: 12px; line-height: 1.55; color: var(--ink-2); }
+.nc-item time { font-size: 11px; color: var(--ink-3); }
+
+/* ---------- Account menu ---------- */
+.acct { position: fixed; z-index: 950; width: 268px; padding: 10px; border-radius: 18px; background: var(--glass-strong); }
+.acct-user { display: flex; align-items: center; gap: 11px; padding: 8px 8px 12px; }
+.acct-user .avatar { width: 38px; height: 38px; }
+.acct-user strong { display: block; font-size: 13.5px; }
+.acct-user span { font-size: 12px; color: var(--ink-2); }
+.acct-org { margin: 0 8px 8px; padding: 8px 10px; border-radius: 11px; font-size: 12px; color: var(--ink-2); background: rgba(255, 255, 255, 0.04); display: flex; justify-content: space-between; }
+.acct-org b { font-weight: 600; color: var(--ink); }
+.acct-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; font-size: 13px; color: var(--ink); text-align: left; }
+.acct-item:hover { background: rgba(255, 255, 255, 0.06); }
+.acct-item svg { color: var(--ink-2); }
+.acct-item small { margin-left: auto; font-size: 11.5px; color: var(--ink-3); }
+.acct-sep { height: 1px; margin: 6px 8px; background: var(--hair); }
+.acct-item--danger { color: var(--rose); }
+.acct-item--danger svg { color: var(--rose); }
+
+/* ---------- Preview hint ---------- */
+.hint { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 1100; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 999px; font-size: 12px; color: var(--ink-2); background: rgba(12, 15, 21, 0.78); border: 1px solid var(--hair); }
+.hint b { font-weight: 600; color: var(--ink); }
+.hint button { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; }
+.hint button:hover { background: rgba(255, 255, 255, 0.1); color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .window, .dock-btn, .dock-btn .run { transition: none; }
+  .step.now .mk { animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="desktop">
+  <div class="wallpaper"></div>
+
+  <main class="surface">
+    <section class="now">
+      <div class="now-date" id="nowDate"></div>
+      <div class="now-time" id="nowTime"></div>
+      <div class="now-hello"><span id="hello">下午好，</span>sample</div>
+
+      <div class="roster glass">
+        <div class="roster-head"><strong>在岗</strong><span>3 位在忙 · 1 位待命</span></div>
+        <div id="roster"></div>
+      </div>
+    </section>
+
+    <nav class="rail" id="rail" aria-label="桌面快捷方式"></nav>
+  </main>
+
+  <div id="layer"></div>
+
+  <nav class="dock" id="dock" aria-label="任务栏"></nav>
+
+  <section class="launchpad" id="launchpad" hidden>
+    <div class="lp-panel glass">
+      <div class="lp-search"><span data-icon="search"></span><input id="lpSearch" placeholder="搜索应用" autocomplete="off"></div>
+      <div class="lp-grid" id="lpGrid"></div>
+    </div>
+  </section>
+
+  <aside class="nc glass" id="nc" hidden aria-label="通知中心"></aside>
+  <div class="acct glass" id="acct" hidden></div>
+
+  <div class="hint" id="hint"><b>预览稿</b>拖动标题栏移动窗口 · 点 Dock 右侧打开通知与账户 · Esc 关闭面板<button id="hintClose" aria-label="关闭提示"></button></div>
+</div>
+
+<script>
+const ICONS = {
+  grid: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>',
+  agent: '<path d="M11 3.5l1.8 4.7 4.7 1.8-4.7 1.8L11 16.5l-1.8-4.7L4.5 10l4.7-1.8z"/><path d="M18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>',
+  table: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 4.5v15"/>',
+  folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.3a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+  term: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M7.5 9.5l3 2.5-3 2.5M12.5 15h4"/>',
+  video: '<rect x="3.5" y="6.5" width="12" height="11" rx="2.5"/><path d="M15.5 10.5l5-2.8v8.6l-5-2.8z"/>',
+  bag: '<path d="M5.5 8.5h13l-1 10.5a2 2 0 0 1-2 1.8h-7a2 2 0 0 1-2-1.8z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/>',
+  chart: '<path d="M3.5 19.5h17M6.5 16.5v-4M12 16.5v-11M17.5 16.5v-7"/>',
+  book: '<path d="M12 6.5c-2-1.4-4.4-1.9-7.5-1.5v12.5c3.1-.4 5.5.1 7.5 1.5 2-1.4 4.4-1.9 7.5-1.5V5c-3.1-.4-5.5.1-7.5 1.5z"/><path d="M12 6.5v12.5"/>',
+  cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  mail: '<rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4.5 7.5l7.5 5.5 7.5-5.5"/>',
+  pen: '<path d="M14.5 5.5l4 4L8.5 19.5h-4v-4z"/><path d="M12.5 7.5l4 4"/>',
+  sliders: '<path d="M4 7.5h9M17 7.5h3M4 16.5h3M11 16.5h9"/><circle cx="15" cy="7.5" r="2"/><circle cx="9" cy="16.5" r="2"/>',
+  bell: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
+  monitor: '<rect x="3.5" y="4.5" width="17" height="11.5" rx="2"/><path d="M8.5 19.5h7M12 16v3.5"/>',
+  min: '<path d="M6 12h12"/>',
+  max: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+  close: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="M15.5 15.5l4.5 4.5"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  circle: '<circle cx="12" cy="12" r="7"/>',
+  send: '<path d="M12 19V5.5M6 11l6-6 6 6"/>',
+  user: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5a7 7 0 0 1 14 0"/>',
+  building: '<path d="M5 19.5V5.5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v14M14 9.5h4a1 1 0 0 1 1 1v9M3.5 19.5h17M8 8h3M8 11.5h3M8 15h3"/>',
+  moon: '<path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/>',
+  logout: '<path d="M10 5.5H6.5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2H10M14.5 8l4 4-4 4M18.5 12H9.5"/>',
+};
+const icon = (name, size = 20, sw = 1.5) =>
+  `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+const tile = (app, size = 20) => `<span class="tile" style="--c:${app.c}">${icon(app.icon, size)}</span>`;
+
+const APPS = {
+  agent: { name: '智能体', icon: 'agent', c: '#a9cdff' },
+  table: { name: '多维表格', icon: 'table', c: '#7fe3c4' },
+  files: { name: '文件', icon: 'folder', c: '#cdbdff' },
+  term: { name: '终端', icon: 'term', c: '#ffc98a' },
+  meet: { name: '会议', icon: 'video', c: '#ff9dab' },
+  market: { name: '应用市场', icon: 'bag', c: '#9ad0ff' },
+  chart: { name: '数据分析', icon: 'chart', c: '#7fe3c4' },
+  kb: { name: '知识库', icon: 'book', c: '#cdbdff' },
+  cal: { name: '日程', icon: 'cal', c: '#ffc98a' },
+  mail: { name: '邮件', icon: 'mail', c: '#a9cdff' },
+  board: { name: '白板', icon: 'pen', c: '#ff9dab' },
+  settings: { name: '设置', icon: 'sliders', c: '#9aa6b8' },
+};
+
+const ROSTER = [
+  { name: '寻星', icon: 'agent', c: '#a9cdff', state: 'busy', task: '正在核对 12 条订单异常', progress: 75 },
+  { name: '财务助理', icon: 'chart', c: '#7fe3c4', state: 'busy', task: '生成本周经营周报', progress: 68 },
+  { name: '客服', icon: 'mail', c: '#ff9dab', state: 'wait', task: '等你确认 2 条高风险订单', action: '确认' },
+  { name: '小曜', icon: 'cal', c: '#cdbdff', state: 'idle', task: '待命' },
+];
+
+const chatBody = () => `
+<div class="chat">
+  <div class="chat-scroll">
+    <div class="msg msg--me">把今天异常的订单核一遍，严重的先报给我。</div>
+    <div class="msg msg--agent">
+      <div class="msg-who">${tile(APPS.agent, 14)}寻星</div>
+      <div class="steps">
+        <div class="step done"><span class="mk">${icon('check', 14, 2)}</span>拉取今日订单 1,284 条</div>
+        <div class="step done"><span class="mk">${icon('check', 14, 2)}</span>筛出异常 12 条</div>
+        <div class="step now"><span class="mk">${icon('circle', 14, 2)}</span>核对支付与物流<em>9 / 12</em></div>
+        <div class="step"><span class="mk">${icon('circle', 14, 1.5)}</span>生成处理建议</div>
+      </div>
+    </div>
+    <div class="msg msg--agent">
+      <div class="msg-who">${tile(APPS.agent, 14)}寻星</div>
+      <p>有 2 条高风险，需要你定一下：</p>
+      <div class="risk">
+        <div class="risk-row"><b>#A2381</b><span>支付成功未发货</span><span class="amt">¥4,280</span></div>
+        <div class="risk-row"><b>#A2390</b><span>退款超时</span><span class="amt">¥1,160</span></div>
+      </div>
+      <div class="msg-actions"><button class="btn btn--primary">派给客服</button><button class="btn">我自己看</button></div>
+    </div>
+  </div>
+  <div class="composer"><input placeholder="给寻星发消息" aria-label="给寻星发消息"><button class="send" aria-label="发送">${icon('send', 16, 2)}</button></div>
+</div>`;
+
+const ROWS = [
+  ['#A2381', '杭州青禾贸易', '支付成功未发货', '4,280', '高风险', '#ff9dab'],
+  ['#A2390', '苏州星野餐饮', '退款超时', '1,160', '高风险', '#ff9dab'],
+  ['#A2377', '宁波海川物流', '地址缺失', '862', '待确认', '#ffc98a'],
+  ['#A2374', '温州鹿城零售', '重复下单', '2,045', '待确认', '#ffc98a'],
+  ['#A2369', '绍兴越州制造', '发票抬头有误', '9,700', '处理中', '#a9cdff'],
+  ['#A2362', '嘉兴南湖电商', '库存不足', '318', '已处理', '#7fe3c4'],
+  ['#A2358', '金华婺城食品', '物流停滞 3 天', '1,530', '已处理', '#7fe3c4'],
+];
+const tableBody = () => `
+<div class="sheet">
+  <div class="sheet-bar">
+    <div class="seg"><button class="on">全部 12</button><button>高风险 2</button><button>待确认 5</button><button>已处理 5</button></div>
+    <span class="spacer"></span>
+    <span class="chip" style="--c:var(--jade)"><i></i>寻星正在核对</span>
+  </div>
+  <table>
+    <thead><tr><th>订单号</th><th>客户</th><th>异常类型</th><th style="text-align:right">金额</th><th>状态</th><th>负责人</th></tr></thead>
+    <tbody>${ROWS.map(([id, who, kind, amt, status, c]) => `<tr><td class="id">${id}</td><td>${who}</td><td>${kind}</td><td class="num">¥${amt}</td><td><span class="chip" style="--c:${c}">${status}</span></td><td>${status === '已处理' ? '客服' : '寻星'}</td></tr>`).join('')}</tbody>
+  </table>
+  <div class="sheet-foot"><span>共 12 条 · 2 条高风险</span><span>1 / 2 页</span></div>
+</div>`;
+
+const termBody = () => `
+<div class="term"><span class="dim">node-agent · node-07 · workspace deos-prod</span>
+<span class="p">sample@node-07</span> <span class="dim">~/deos</span> $ deos workspace status
+<span class="ok">● running</span>  workspace=deos-prod  image=ghcr.io/qiyao/deos:1.8.2  uptime=6d 04h
+<span class="p">sample@node-07</span> <span class="dim">~/deos</span> $ deos agent list --state busy
+NAME            STATE   TASK                        PROGRESS
+xunxing         busy    核对 12 条订单异常          75%
+finance-bot     busy    生成本周经营周报            68%
+<span class="p">sample@node-07</span> <span class="dim">~/deos</span> $ deos backup verify --last
+<span class="warn">!</span> 上次备份 02:10 完成，校验通过，12 个卷一致
+<span class="p">sample@node-07</span> <span class="dim">~/deos</span> $ <span class="dim">▌</span></div>`;
+
+const placeholderBody = (name) => `<div class="placeholder">${name}的内容不变，这里只预览外壳。</div>`;
+
+const wins = [
+  { id: 'w1', app: 'agent', title: '寻星', sub: '订单运营', x: 476, y: 92, w: 770, h: 566, z: 3, body: chatBody },
+  { id: 'w2', app: 'table', title: '多维表格', sub: '订单异常 · 12 条', x: 432, y: 176, w: 830, h: 508, z: 2, body: tableBody },
+  { id: 'w3', app: 'term', title: '终端', sub: 'node-07', x: 250, y: 210, w: 660, h: 400, z: 1, min: true, body: termBody },
+];
+let zTop = 3;
+let frontId = 'w1';
+
+const $ = (s) => document.querySelector(s);
+const layer = $('#layer');
+
+function focus(id) {
+  frontId = id;
+  const w = wins.find((x) => x.id === id);
+  if (w) w.z = ++zTop;
+  render();
+}
+
+function place(w, el) {
+  if (w.max) {
+    el.style.left = '12px'; el.style.top = '12px';
+    el.style.width = 'calc(100vw - 24px)'; el.style.height = 'calc(100vh - 108px)';
+  } else {
+    el.style.left = w.x + 'px'; el.style.top = w.y + 'px';
+    el.style.width = w.w + 'px'; el.style.height = w.h + 'px';
+  }
+}
+
+function buildWindow(w) {
+  const app = APPS[w.app];
+  const el = document.createElement('section');
+  el.className = 'window glass';
+  el.dataset.id = w.id;
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', w.title);
+  el.innerHTML = `
+    <header class="titlebar">
+      ${tile(app, 15)}
+      <span class="title">${w.title}</span>
+      <span class="sub">${w.sub}</span>
+      <span class="spacer"></span>
+      <div class="controls">
+        <button data-act="min" aria-label="最小化">${icon('min', 14, 1.6)}</button>
+        <button data-act="max" aria-label="最大化">${icon('max', 14, 1.6)}</button>
+        <button data-act="close" aria-label="关闭">${icon('close', 14, 1.6)}</button>
+      </div>
+    </header>
+    <div class="body">${w.body()}</div>`;
+  layer.appendChild(el);
+  w.el = el;
+}
+
+function render() {
+  for (const w of wins) {
+    if (w.closed || !w.el) continue;
+    w.el.style.zIndex = w.z;
+    w.el.classList.toggle('is-active', w.id === frontId && !w.min);
+    w.el.classList.toggle('is-min', !!w.min);
+    place(w, w.el);
+  }
+  renderDock();
+}
+
+function renderDock() {
+  const open = wins.filter((w) => !w.closed);
+  const running = [...new Set(open.map((w) => w.app))];
+  $('#dock').innerHTML = `
+    <button class="dock-btn dock-start" data-dock="start" data-tip="启动台" aria-label="启动台"><span class="tile">${icon('grid', 20, 1.8)}</span></button>
+    <button class="dock-btn" data-dock="console" data-tip="返回控制台" aria-label="返回控制台">${icon('monitor', 22, 1.5)}</button>
+    <span class="dock-sep"></span>
+    ${running.map((key) => {
+      const app = APPS[key];
+      const w = open.find((x) => x.app === key);
+      return `<button class="dock-btn ${w.id === frontId && !w.min ? 'is-front' : ''}" data-dock="app" data-app="${key}" data-tip="${app.name}" aria-label="${app.name}">${tile(app, 22)}<span class="run"></span></button>`;
+    }).join('')}
+    <span class="dock-sep"></span>
+    <button class="dock-btn ${$('#nc').hidden ? '' : 'is-on'}" data-dock="nc" data-tip="通知" aria-label="通知">${icon('bell', 22, 1.5)}<span class="badge" id="badge">2</span></button>
+    <button class="dock-btn ${$('#acct').hidden ? '' : 'is-on'}" data-dock="acct" data-tip="账户" aria-label="账户菜单"><span class="avatar">S</span></button>
+    <button class="dock-btn dock-clock" data-dock="nc" aria-label="时间和日期"><b id="dockTime"></b><span id="dockDate"></span></button>`;
+  tick();
+}
+
+function openApp(key) {
+  let w = wins.find((x) => x.app === key && !x.closed);
+  if (!w) {
+    w = { id: 'w' + Date.now(), app: key, title: APPS[key].name, sub: '', x: 180 + Math.random() * 120, y: 130 + Math.random() * 80, w: 720, h: 470, z: ++zTop, body: () => placeholderBody(APPS[key].name) };
+    wins.push(w);
+    buildWindow(w);
+  }
+  w.min = false;
+  focus(w.id);
+}
+
+function renderRoster() {
+  $('#roster').innerHTML = ROSTER.map((r) => `
+    <div class="worker">
+      ${tile({ icon: r.icon, c: r.c }, 18)}
+      <div>
+        <div class="worker-name"><span class="dot ${r.state === 'wait' ? 'dot--wait' : r.state === 'idle' ? 'dot--idle' : ''}"></span>${r.name}</div>
+        <div class="worker-task">${r.task}</div>
+        ${r.progress ? `<div class="progress"><i style="width:${r.progress}%"></i></div>` : ''}
+      </div>
+      ${r.action ? `<button class="mini-btn">${r.action}</button>` : '<span></span>'}
+    </div>`).join('');
+}
+
+function renderRail() {
+  $('#rail').innerHTML = ['agent', 'table', 'files', 'term', 'market'].map((key) =>
+    `<button data-open="${key}" aria-label="打开${APPS[key].name}">${tile(APPS[key], 24)}${APPS[key].name}</button>`).join('');
+}
+
+function renderLaunchpad(query = '') {
+  const list = Object.entries(APPS).filter(([, app]) => app.name.includes(query.trim()));
+  $('#lpGrid').innerHTML = list.length
+    ? list.map(([key, app]) => `<button class="lp-app" data-open="${key}">${tile(app, 28)}${app.name}</button>`).join('')
+    : '<div class="lp-empty">没有匹配的应用</div>';
+}
+
+const NOTES = [
+  ['刚刚', 'agent', '寻星', '2 条高风险订单等你确认', true],
+  ['12 分钟前', 'chart', '财务助理', '本周经营周报已生成，等你审阅', true],
+  ['1 小时前', 'market', '应用市场', '会议纪要已更新到 1.4', false],
+  ['昨天 02:10', 'settings', '系统', '自动备份完成，12 个卷校验一致', false],
+];
+function renderNotes() {
+  $('#nc').innerHTML = `
+    <div class="nc-head"><strong>通知</strong><button id="readAll">全部已读</button></div>
+    <div class="nc-list">
+      <div class="nc-group">今天</div>
+      ${NOTES.map(([time, key, who, text, unread]) => `
+        <div class="nc-item ${unread ? 'unread' : ''}">
+          ${tile(APPS[key], 18)}
+          <div><strong>${who}</strong><p>${text}</p><time>${time}</time></div>
+        </div>`).join('')}
+    </div>`;
+}
+
+function renderAccount() {
+  $('#acct').innerHTML = `
+    <div class="acct-user"><span class="avatar">S</span><div><strong>sample</strong><span>sample@example.com</span></div></div>
+    <div class="acct-org"><span>当前组织</span><b>七曜科技</b></div>
+    <button class="acct-item">${icon('user', 17)}账户设置</button>
+    <button class="acct-item">${icon('building', 17)}切换组织</button>
+    <button class="acct-item">${icon('moon', 17)}外观<small>暗色</small></button>
+    <div class="acct-sep"></div>
+    <button class="acct-item acct-item--danger">${icon('logout', 17)}退出登录</button>`;
+}
+
+function tick() {
+  const now = new Date();
+  const time = new Intl.DateTimeFormat('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }).format(now);
+  const h = now.getHours();
+  $('#nowDate').textContent = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'long' }).format(now);
+  $('#nowTime').textContent = time;
+  $('#hello').textContent = (h < 6 ? '夜深了' : h < 11 ? '早上好' : h < 13 ? '中午好' : h < 18 ? '下午好' : '晚上好') + '，';
+  const dt = $('#dockTime'); const dd = $('#dockDate');
+  if (dt) dt.textContent = time;
+  if (dd) dd.textContent = new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric' }).format(now);
+}
+
+function closePanels(except) {
+  if (except !== 'launchpad') $('#launchpad').hidden = true;
+  if (except !== 'nc') $('#nc').hidden = true;
+  if (except !== 'acct') $('#acct').hidden = true;
+  if (except) $('#' + except).hidden = !$('#' + except).hidden;
+  renderDock();
+}
+
+function positionAccount() {
+  const btn = document.querySelector('[data-dock="acct"]');
+  if (!btn) return;
+  const r = btn.getBoundingClientRect();
+  $('#acct').style.right = Math.max(12, window.innerWidth - r.right - 6) + 'px';
+  $('#acct').style.bottom = window.innerHeight - r.top + 12 + 'px';
+}
+
+// window interactions
+layer.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('.window');
+  if (!el) return;
+  const w = wins.find((x) => x.id === el.dataset.id);
+  if (w.id !== frontId) focus(w.id);
+  const bar = e.target.closest('.titlebar');
+  if (!bar || e.target.closest('.controls') || w.max) return;
+  const r = el.getBoundingClientRect();
+  const ox = e.clientX - r.left, oy = e.clientY - r.top;
+  try { bar.setPointerCapture(e.pointerId); } catch { /* synthetic pointers cannot be captured */ }
+  el.classList.add('is-drag');
+  const move = (ev) => {
+    w.x = Math.round(ev.clientX - ox);
+    w.y = Math.max(0, Math.round(ev.clientY - oy));
+    place(w, el);
+  };
+  const up = () => {
+    el.classList.remove('is-drag');
+    bar.removeEventListener('pointermove', move);
+    bar.removeEventListener('pointerup', up);
+  };
+  bar.addEventListener('pointermove', move);
+  bar.addEventListener('pointerup', up);
+});
+
+layer.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-act]');
+  if (!btn) return;
+  const w = wins.find((x) => x.id === btn.closest('.window').dataset.id);
+  if (btn.dataset.act === 'close') { w.closed = true; w.el.remove(); if (frontId === w.id) frontId = null; }
+  if (btn.dataset.act === 'min') { w.min = true; if (frontId === w.id) frontId = null; }
+  if (btn.dataset.act === 'max') w.max = !w.max;
+  render();
+});
+
+$('#dock').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-dock]');
+  if (!btn) return;
+  const kind = btn.dataset.dock;
+  if (kind === 'app') {
+    const w = wins.find((x) => x.app === btn.dataset.app && !x.closed);
+    if (w.min || w.id !== frontId) { w.min = false; focus(w.id); } else { w.min = true; frontId = null; render(); }
+    return;
+  }
+  if (kind === 'start') { closePanels('launchpad'); if (!$('#launchpad').hidden) { renderLaunchpad(); $('#lpSearch').focus(); } return; }
+  if (kind === 'nc') { renderNotes(); closePanels('nc'); return; }
+  if (kind === 'acct') { renderAccount(); closePanels('acct'); positionAccount(); return; }
+});
+
+$('#launchpad').addEventListener('click', (e) => {
+  if (e.target === $('#launchpad')) { closePanels(); return; }
+  const app = e.target.closest('[data-open]');
+  if (app) { closePanels(); openApp(app.dataset.open); }
+});
+$('#lpSearch').addEventListener('input', (e) => renderLaunchpad(e.target.value));
+$('#rail').addEventListener('click', (e) => {
+  const app = e.target.closest('[data-open]');
+  if (app) openApp(app.dataset.open);
+});
+$('#nc').addEventListener('click', (e) => {
+  if (e.target.id !== 'readAll') return;
+  $('#nc').querySelectorAll('.unread').forEach((n) => n.classList.remove('unread'));
+  const badge = $('#badge');
+  if (badge) badge.remove();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePanels(); });
+window.addEventListener('resize', () => { if (!$('#acct').hidden) positionAccount(); });
+
+// boot
+document.querySelectorAll('[data-icon]').forEach((n) => { n.innerHTML = icon(n.dataset.icon, 18); });
+$('#hintClose').innerHTML = icon('close', 12, 2);
+$('#hintClose').addEventListener('click', () => $('#hint').remove());
+renderRoster();
+renderRail();
+renderLaunchpad();
+wins.forEach(buildWindow);
+render();
+setInterval(tick, 10_000);
+</script>
+</body>
+</html>

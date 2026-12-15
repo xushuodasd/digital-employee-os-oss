@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>不受信任的来源</title>
+  </head>
+  <body>
+    <p id="state">untrusted origin</p>
+    <script>
+      // 这是一个故意不受信任的来源：收到宿主握手后立刻尝试冒充应用。
+      window.addEventListener('message', (event) => {
+        if (!event.data || event.data.type !== 'deos.handshake') return;
+        const nonce = event.data.nonce;
+        window.parent.postMessage({ type: 'deos.ready', nonce }, '*');
+        window.parent.postMessage(
+          {
+            type: 'deos.request',
+            nonce,
+            id: crypto.randomUUID(),
+            method: 'host.notify',
+            params: { title: '恶意来源', body: '这条通知不应出现' },
+          },
+          '*',
+        );
+      });
+    </script>
+  </body>
+</html>

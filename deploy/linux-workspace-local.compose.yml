@@ -1,0 +1,24 @@
+name: deos-linux-workspace-local
+
+services:
+  terminal:
+    build:
+      context: images
+      dockerfile: linux-workspace.Dockerfile
+    image: deos/linux-workspace:local
+    container_name: deos-linux-terminal-preview
+    hostname: linux-workspace
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /workspace:rw,nosuid,nodev,size=64m,mode=0700,uid=65532,gid=65532
+      - /tmp:rw,nosuid,nodev,size=16m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    shm_size: 4m

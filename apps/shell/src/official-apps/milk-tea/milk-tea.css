@@ -1,0 +1,358 @@
+.milk-tea {
+  --tea-ink: #33241f;
+  --tea-mild: #665049;
+  --tea-paper: #fff7ed;
+  --tea-line: #e0c5b3;
+  --tea-accent: #9e462d;
+  height: 100%;
+  overflow: auto;
+  min-width: 0;
+  color: var(--tea-ink);
+  background: var(--tea-paper);
+  font:
+    14px/1.55 'Microsoft YaHei',
+    'Noto Sans SC',
+    system-ui,
+    sans-serif;
+  container: milk-tea / inline-size;
+}
+
+.milk-tea :is(h1, h2, h3, p, ul, fieldset) {
+  margin: 0;
+}
+.milk-tea h1 {
+  font-size: clamp(27px, 5.8cqi, 55px);
+  font-weight: 800;
+  line-height: 1.09;
+}
+.milk-tea h2 {
+  font-size: 19px;
+  line-height: 1.25;
+}
+.milk-tea h3 {
+  font-size: clamp(18px, 3.7cqi, 24px);
+  line-height: 1.3;
+}
+
+.milk-tea button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid var(--tea-line);
+  border-radius: 8px;
+  background: #fffcf6;
+  color: var(--tea-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.milk-tea button:disabled {
+  cursor: default;
+  opacity: 0.58;
+}
+.milk-tea :is(button, input, select, summary):focus-visible {
+  outline: 2px solid #754333;
+  outline-offset: 3px;
+}
+
+.milk-tea-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 15px;
+  padding: 22px clamp(14px, 4cqi, 42px);
+  background: #f6ceb4;
+  border-bottom: 1px solid var(--tea-line);
+}
+
+.milk-tea-header p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  margin-top: 10px;
+  color: var(--tea-mild);
+}
+.milk-tea-header strong {
+  color: var(--tea-ink);
+}
+.milk-tea-save {
+  text-align: right;
+}
+.milk-tea-save button {
+  background: var(--tea-accent);
+  color: #fffcf4;
+  border-color: var(--tea-accent);
+}
+.milk-tea-save p {
+  justify-content: end;
+  min-height: 1.5em;
+  font-size: 12px;
+  margin-top: 3px;
+}
+
+.milk-tea-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 1fr);
+  align-items: start;
+  gap: clamp(13px, 4cqi, 38px);
+  padding: 22px clamp(14px, 4cqi, 42px) 26px;
+}
+
+.milk-tea-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.milk-tea :is(.milk-tea-filters, form) label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--tea-mild);
+  font-size: 12px;
+  font-weight: 620;
+}
+
+.milk-tea :is(select, input:not([type='radio'], [type='checkbox'])) {
+  width: 100%;
+  min-width: 0;
+  min-height: 39px;
+  box-sizing: border-box;
+  padding: 7px;
+  border: 1px solid var(--tea-line);
+  border-radius: 7px;
+  background: #fffcf6;
+  color: var(--tea-ink);
+  font:
+    14px/1.35 'Microsoft YaHei',
+    'Noto Sans SC',
+    system-ui,
+    sans-serif;
+}
+
+.milk-tea-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.milk-tea-cards button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: start;
+  gap: 3px 8px;
+  padding: 13px;
+  min-height: 112px;
+  text-align: left;
+  border-radius: 12px;
+  background: #f8e1c4;
+}
+.milk-tea-cards button[data-tint='1'] {
+  background: #ebebd6;
+}
+.milk-tea-cards button[data-tint='2'] {
+  background: #edddd6;
+}
+.milk-tea-cards button:hover {
+  border-color: var(--tea-accent);
+}
+.milk-tea-cards button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--tea-accent);
+  border-color: var(--tea-accent);
+}
+.milk-tea-cards strong {
+  grid-column: 1/-1;
+  font-size: clamp(14px, 2.2cqi, 18px);
+  overflow-wrap: anywhere;
+}
+.milk-tea-cards span {
+  font-size: 13px;
+}
+.milk-tea-cards .milk-tea-card-kind {
+  justify-self: end;
+  color: var(--tea-mild);
+}
+
+.milk-tea-recipe {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--tea-line);
+  border-radius: 12px 12px 0 0;
+  border-bottom-style: dashed;
+  background: #fffdf7;
+  overflow-wrap: anywhere;
+}
+.milk-tea-recipe h2 {
+  color: var(--tea-accent);
+}
+.milk-tea-empty-cup {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 23px 14px;
+  color: var(--tea-mild);
+  text-align: center;
+}
+.milk-tea-recipe fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.milk-tea-recipe legend {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 0 0 6px;
+}
+.milk-tea-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.milk-tea-options label {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid var(--tea-line);
+  border-radius: 8px;
+  color: var(--tea-ink);
+  cursor: pointer;
+}
+.milk-tea-options label:has(input:checked) {
+  background: #f8e3d8;
+  border-color: #bd826a;
+}
+.milk-tea-options input {
+  accent-color: var(--tea-accent);
+  margin: 0;
+}
+.milk-tea-options small {
+  color: var(--tea-mild);
+}
+.milk-tea-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-top: 1px dashed var(--tea-line);
+  padding-top: 10px;
+}
+.milk-tea-total strong {
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+}
+.milk-tea button.milk-tea-favorite {
+  color: #fffcf4;
+  background: var(--tea-accent);
+  border-color: var(--tea-accent);
+}
+.milk-tea :is([role='alert'], .milk-tea-recipe [role='status']) {
+  color: #8f3727;
+}
+.milk-tea-empty {
+  color: var(--tea-mild);
+}
+
+.milk-tea-collection,
+.milk-tea-source {
+  display: grid;
+  gap: 8px;
+  margin: 0 clamp(14px, 4cqi, 42px) 24px;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--tea-line);
+  color: var(--tea-mild);
+}
+.milk-tea-collection h2,
+.milk-tea-source h2 {
+  color: var(--tea-ink);
+}
+.milk-tea-collection ul {
+  list-style: none;
+  padding: 0;
+}
+.milk-tea-collection li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--tea-line);
+}
+.milk-tea-collection li div {
+  overflow-wrap: anywhere;
+}
+.milk-tea-collection li strong {
+  color: var(--tea-ink);
+}
+.milk-tea-collection li button {
+  min-height: 32px;
+  padding: 3px 6px;
+  background: transparent;
+}
+.milk-tea-source form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.milk-tea-source label {
+  flex: 1 1 245px;
+}
+.milk-tea-source details {
+  font-size: 13px;
+}
+.milk-tea-source summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.milk-tea-source code {
+  display: block;
+  color: var(--tea-ink);
+  overflow-wrap: anywhere;
+}
+.milk-tea-source-error,
+.milk-tea-account-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.milk-tea p.milk-tea-account-error {
+  padding: 7px clamp(14px, 4cqi, 42px);
+  background: #f7e2d9;
+}
+.milk-tea-placeholder {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 26px;
+}
+
+@container milk-tea (width < 740px) {
+  .milk-tea-workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(230px, 0.85fr);
+  }
+  .milk-tea-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container milk-tea (width < 570px) {
+  .milk-tea-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .milk-tea-save {
+    text-align: left;
+  }
+  .milk-tea-save p {
+    justify-content: start;
+  }
+}

@@ -1,0 +1,280 @@
+name: deos-cloud
+
+services:
+  postgres:
+    image: deos/postgres:16-hardened
+    build:
+      context: ../images
+      dockerfile: postgres-hardened.Dockerfile
+      args:
+        GO_IMAGE: ${DEOS_BASE_IMAGE_PREFIX:-}golang:1.27.5-bookworm
+        POSTGRES_IMAGE: ${DEOS_BASE_IMAGE_PREFIX:-}postgres:16-bookworm
+        GOPROXY: ${DEOS_GO_PROXY:-https://proxy.golang.org,direct}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: deos
+      POSTGRES_PASSWORD: ${DEOS_DB_PASSWORD:?Set DEOS_DB_PASSWORD}
+      POSTGRES_DB: deos
+    volumes:
+      - database:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: [CMD, pg_isready, -U, deos, -d, deos]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    image: deos/cloud-services:local
+    build:
+      context: ../..
+      dockerfile: deploy/cloud/services.Dockerfile
+      args:
+        DEOS_BASE_IMAGE_PREFIX: ${DEOS_BASE_IMAGE_PREFIX:-}
+        GOPROXY: ${DEOS_GO_PROXY:-https://proxy.golang.org,direct}
+    command: [migrate]
+    environment:
+      DEOS_PRODUCTION: '1'
+      DEOS_APP_PASSWORD: ${DEOS_APP_PASSWORD:?Set DEOS_APP_PASSWORD}
+      MIGRATION_DATABASE_URL: postgres://deos:${DEOS_DB_PASSWORD:?Set DEOS_DB_PASSWORD}@postgres:5432/deos?sslmode=disable
+    networks: [backend]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  control-plane:
+    image: deos/cloud-services:local
+    pull_policy: never
+    command: [control-plane]
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://deos_app:${DEOS_APP_PASSWORD:?Set DEOS_APP_PASSWORD}@postgres:5432/deos?sslmode=disable
+      SCHEDULER_DATABASE_URL: ${DEOS_SCHEDULER_DATABASE_URL:-}
+      JWT_SECRET: ${DEOS_JWT_SECRET:?Set DEOS_JWT_SECRET}
+      INTERNAL_API_TOKEN: ${DEOS_INTERNAL_TOKEN:?Set DEOS_INTERNAL_TOKEN}
+      # 可选：按信任边界拆分内部令牌。留空时回退 INTERNAL_API_TOKEN。
+      GATEWAY_INTERNAL_TOKEN: ${GATEWAY_INTERNAL_TOKEN:-}
+      NODE_AGENT_TOKEN: ${NODE_AGENT_TOKEN:-}
+      # 设为 1 时两个边界令牌必须均已独立配置且不同于 INTERNAL_API_TOKEN，否则启动失败。
+      DEOS_REQUIRE_SPLIT_INTERNAL_TOKENS: ${DEOS_REQUIRE_SPLIT_INTERNAL_TOKENS:-0}
+      AI_GATEWAY_URL: http://ai-gateway:8082
+      DEOS_PORTAL_DESKTOP_DOWNLOAD_URL: ${DEOS_PORTAL_DESKTOP_DOWNLOAD_URL:-}
+      DEOS_MODEL_OPERATOR_USER_IDS: ${DEOS_MODEL_OPERATOR_USER_IDS:-}
+      QIYAO_WORKER_URL: http://qiyao-worker:8083
+      QIYAO_WORKER_TOKEN: ${QIYAO_WORKER_TOKEN:?Set QIYAO_WORKER_TOKEN}
+      QIYAO_CATALOG_DIR: /catalog
+      DEOS_BRIEF_RUNNER_URL: ${DEOS_BRIEF_RUNNER_URL:-}
+      DEOS_BRIEF_RUNNER_TOKEN: ${DEOS_BRIEF_RUNNER_TOKEN:-}
+      DEOS_BRIEF_CONCURRENCY: ${DEOS_BRIEF_CONCURRENCY:-6}
+      DEOS_BRIEF_SMTP_ADDR: ${DEOS_BRIEF_SMTP_ADDR:-}
+      DEOS_BRIEF_SMTP_FROM: ${DEOS_BRIEF_SMTP_FROM:-}
+      DEOS_BRIEF_SMTP_USERNAME: ${DEOS_BRIEF_SMTP_USERNAME:-}
+      DEOS_BRIEF_SMTP_PASSWORD: ${DEOS_BRIEF_SMTP_PASSWORD:-}
+      QIYAO_PILOT_ENFORCE: ${QIYAO_PILOT_ENFORCE:-false}
+      QIYAO_PILOT_OPERATOR_USER_IDS: ${QIYAO_PILOT_OPERATOR_USER_IDS:-}
+      # 人工充值服务端闸门：operators（默认，仅运营白名单）、tenant_admins 或 disabled。
+      DEOS_BILLING_TOPUP_MODE: ${DEOS_BILLING_TOPUP_MODE:-operators}
+      DEOS_BILLING_OPERATOR_IDS: ${DEOS_BILLING_OPERATOR_IDS:-}
+      # 七曜巡星默认关闭。DEOS_CLOUD_AGENT_ENABLED 继续同时启用计划/运行与对话；
+      # DEOS_CLOUD_AGENT_DIALOG_ENABLED 只启用对话接口（同栈部署）。
+      DEOS_CLOUD_AGENT_ENABLED: ${DEOS_CLOUD_AGENT_ENABLED:-false}
+      DEOS_CLOUD_AGENT_DIALOG_ENABLED: ${DEOS_CLOUD_AGENT_DIALOG_ENABLED:-false}
+      DEOS_DESKTOP_OFFLINE_HOURS: ${DEOS_DESKTOP_OFFLINE_HOURS:-24}
+      # 可选外部私有 Linux node-agent，见 README「私有 Linux 工作区节点」。
+      # NODE_AGENT_URL 留空时保持默认：不连接节点。
+      NODE_AGENT_URL: ${NODE_AGENT_URL:-}
+      WORKSPACE_NODE_ID: ${WORKSPACE_NODE_ID:-}
+      WORKSPACE_IMAGE: ${WORKSPACE_IMAGE:-deos/linux-workspace:local}
+      WORKSPACE_TERMINAL_ENABLED: ${WORKSPACE_TERMINAL_ENABLED:-true}
+      # 显式配置的工作区网络与个人程序入口。默认值与控制面内置默认一致，
+      # 未设置时不改变既有行为。
+      WORKSPACE_NETWORK_MODE: ${WORKSPACE_NETWORK_MODE:-isolated}
+      WORKSPACE_EGRESS_ALLOWLIST: ${WORKSPACE_EGRESS_ALLOWLIST:-}
+      WORKSPACE_WEB_ORIGIN: ${WORKSPACE_WEB_ORIGIN:-}
+      PERSONAL_PROGRAM_FRAME_ORIGIN: ${PERSONAL_PROGRAM_FRAME_ORIGIN:-}
+      DEOS_QIYAO_PROGRAM_IMAGE: ${DEOS_QIYAO_PROGRAM_IMAGE:-}
+      # 个人应用构建默认关闭；必须与同栈 worker 使用同一显式开关。
+      DEOS_PERSONAL_APP_BUILD_ENABLED: ${DEOS_PERSONAL_APP_BUILD_ENABLED:-false}
+    volumes:
+      - type: bind
+        source: ${DEOS_CATALOG_DIR:-./catalog}
+        target: /catalog
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [backend, frontend]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      ai-gateway:
+        condition: service_healthy
+      qiyao-worker:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, curl, -fsS, http://127.0.0.1:8081/readyz]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  ai-gateway:
+    image: deos/cloud-services:local
+    pull_policy: never
+    command: [ai-gateway]
+    restart: unless-stopped
+    environment:
+      JWT_SECRET: ${DEOS_JWT_SECRET:?Set DEOS_JWT_SECRET}
+      INTERNAL_API_TOKEN: ${DEOS_INTERNAL_TOKEN:?Set DEOS_INTERNAL_TOKEN}
+      # 可选：专用网关令牌；留空时回退 INTERNAL_API_TOKEN。
+      GATEWAY_INTERNAL_TOKEN: ${GATEWAY_INTERNAL_TOKEN:-}
+      # 设为 1 时 GATEWAY_INTERNAL_TOKEN 必须独立配置且不同于 INTERNAL_API_TOKEN，否则启动失败。
+      DEOS_REQUIRE_SPLIT_INTERNAL_TOKENS: ${DEOS_REQUIRE_SPLIT_INTERNAL_TOKENS:-0}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      AI_GATEWAY_CONFIG: /gateway.json
+      AI_GATEWAY_MODEL_ADAPTERS_FILE: /var/lib/deos-gateway/model-adapters.json
+      AI_GATEWAY_OFFICIAL_MODELS_FILE: ${AI_GATEWAY_OFFICIAL_MODELS_FILE:-}
+      AI_GATEWAY_OFFICIAL_MODEL_MASTER_KEY: ${AI_GATEWAY_OFFICIAL_MODEL_MASTER_KEY:-}
+    volumes:
+      - model-adapters:/var/lib/deos-gateway
+      - type: bind
+        source: ${DEOS_GATEWAY_CONFIG:-./gateway.json}
+        target: /gateway.json
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [backend, egress]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, curl, -fsS, http://127.0.0.1:8082/healthz]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  qiyao-worker:
+    image: deos/cloud-services:local
+    pull_policy: never
+    command: [qiyao-worker]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    pids_limit: 128
+    cpus: 1
+    environment:
+      QIYAO_WORKER_ADDR: ':8083'
+      QIYAO_WORKER_TOKEN: ${QIYAO_WORKER_TOKEN:?Set QIYAO_WORKER_TOKEN}
+      AI_GATEWAY_URL: http://ai-gateway:8082
+    networks: [backend]
+    depends_on:
+      ai-gateway:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, curl, -fsS, http://127.0.0.1:8083/healthz]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  # 七曜巡星 worker（同栈、可选）。默认不启动：需要显式启用 Compose
+  # profile `xunxing-dialog`，并配置私网 Linux 节点 NODE_AGENT_URL。
+  # 同栈 profile 只运行对话模式，未设置时保持既有默认行为。已批准的生产
+  # 镜像不含容器运行时或运行时套接字，因此 both 模式不能在本栈运行；需要
+  # both 时使用既有的、单独管理的私有 node-host worker（本 profile 关闭）。
+  # 不挂载容器运行时套接字、不需要 SSH 凭据或平台 JWT 密钥。
+  # 同栈部署沿用官方租户、账号和点数，不读取 DEOS_DIALOG_ACCOUNT_FILE。
+  cloud-agent-worker:
+    image: deos/cloud-services:local
+    pull_policy: never
+    command: [cloud-agent-worker]
+    profiles: [xunxing-dialog]
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      # The worker stages its embedded Pi JavaScript here for each run.
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 512m
+    pids_limit: 128
+    cpus: 1
+    environment:
+      # 保留显式模式入口以便渲染和预检；deos-deploy 只接受 dialog。
+      DEOS_CLOUD_AGENT_ENABLED: ${DEOS_CLOUD_AGENT_ENABLED:-false}
+      DEOS_CLOUD_AGENT_MODE: ${DEOS_DIALOG_WORKER_MODE:-dialog}
+      # 对话搜索与外部 node-host 的 both 模式共用管理员批准的来源。
+      # 不注入 JWT_SECRET、供应商密钥或 DEOS_CLOUD_AGENT_ALLOW_HTTP，
+      # 因此不存在旧通用密钥或公共账号回退。
+      DEOS_CLOUD_AGENT_SOURCES: ${DEOS_CLOUD_AGENT_SOURCES:-}
+      # 认领计划/对话回合需要跨租户的表所有者连接，不能使用 deos_app 应用角色。
+      SCHEDULER_DATABASE_URL: postgres://deos:${DEOS_DB_PASSWORD:?Set DEOS_DB_PASSWORD}@postgres:5432/deos?sslmode=disable
+      # 留空时工作进程启动失败并退出；不会回退到本地模拟模型或公共账号。
+      NODE_AGENT_URL: ${NODE_AGENT_URL:-}
+      INTERNAL_API_TOKEN: ${DEOS_INTERNAL_TOKEN:?Set DEOS_INTERNAL_TOKEN}
+      # 可选：按信任边界拆分内部令牌。留空时回退 INTERNAL_API_TOKEN。
+      GATEWAY_INTERNAL_TOKEN: ${GATEWAY_INTERNAL_TOKEN:-}
+      NODE_AGENT_TOKEN: ${NODE_AGENT_TOKEN:-}
+      # 设为 1 时两个边界令牌必须均已独立配置且不同于 INTERNAL_API_TOKEN，否则启动失败。
+      DEOS_REQUIRE_SPLIT_INTERNAL_TOKENS: ${DEOS_REQUIRE_SPLIT_INTERNAL_TOKENS:-0}
+      AI_GATEWAY_URL: http://ai-gateway:8082
+      QIYAO_PILOT_ENFORCE: ${QIYAO_PILOT_ENFORCE:-false}
+      DEOS_DIALOG_MODEL_ID: ${DEOS_DIALOG_MODEL_ID:-}
+      # 与控制面一致的工作区镜像、网络策略和个人程序运行时。默认值不改变行为。
+      # worker 在 workspace 模式按该镜像重建工作区容器，必须与控制面同源。
+      WORKSPACE_IMAGE: ${WORKSPACE_IMAGE:-deos/linux-workspace:local}
+      WORKSPACE_NETWORK_MODE: ${WORKSPACE_NETWORK_MODE:-isolated}
+      WORKSPACE_EGRESS_ALLOWLIST: ${WORKSPACE_EGRESS_ALLOWLIST:-}
+      DEOS_QIYAO_PROGRAM_IMAGE: ${DEOS_QIYAO_PROGRAM_IMAGE:-}
+      # 与控制面使用同一显式开关；默认关闭时不产出个人应用草稿。
+      DEOS_PERSONAL_APP_BUILD_ENABLED: ${DEOS_PERSONAL_APP_BUILD_ENABLED:-false}
+    networks: [backend, node]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      ai-gateway:
+        condition: service_healthy
+    # The probe reuses the worker's bounded dependency checks (scheduler
+    # database and node-agent identity); it starts no worker and publishes no
+    # port. The timeout is longer than the worker's 10-second startup context.
+    healthcheck:
+      test: [CMD, cloud-agent-worker, healthcheck]
+      interval: 15s
+      timeout: 15s
+      retries: 4
+      start_period: 10s
+
+  web:
+    image: deos/cloud-web:local
+    build:
+      context: ../..
+      dockerfile: deploy/cloud/web.Dockerfile
+      args:
+        DEOS_BASE_IMAGE_PREFIX: ${DEOS_BASE_IMAGE_PREFIX:-}
+    command: [caddy, run, --config, '/etc/caddy/${DEOS_CADDYFILE:-Caddyfile}', --adapter, caddyfile]
+    restart: unless-stopped
+    environment:
+      DEOS_SITE: ${DEOS_SITE:?Set DEOS_SITE}
+    ports:
+      - '${DEOS_BIND_ADDRESS:-0.0.0.0}:${DEOS_HTTP_PORT:-80}:80'
+      - '${DEOS_BIND_ADDRESS:-0.0.0.0}:${DEOS_HTTPS_PORT:-443}:443'
+    volumes:
+      - certificates:/data
+      - web-config:/config
+    networks: [frontend]
+    depends_on:
+      control-plane:
+        condition: service_healthy
+
+networks:
+  backend:
+    internal: true
+  frontend: {}
+  egress: {}
+  # 仅供对话 worker 访问受管私网内的 node-agent；不发布端口。
+  node: {}
+
+volumes:
+  database:
+  model-adapters:
+  certificates:
+  web-config:

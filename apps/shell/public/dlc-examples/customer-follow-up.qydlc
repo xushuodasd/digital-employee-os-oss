@@ -1,0 +1,38 @@
+{
+  "format": "qiyao.dlc/1",
+  "manifest": {
+    "schemaVersion": 1,
+    "id": "qiyao-demo.customer-follow-up",
+    "version": "0.1.0",
+    "name": "客户跟进纪要",
+    "description": "按客户反馈、已确认事项和下次跟进时间整理沟通材料。",
+    "publisher": "qiyao-demo",
+    "license": "AGPL-3.0-only",
+    "compatibility": {
+      "minQiyaoVersion": "0.20.2",
+      "sdkMajor": 1,
+      "requiredCapabilities": [],
+      "optionalCapabilities": []
+    },
+    "entrypoints": [
+      "customer-follow-up"
+    ],
+    "content": [
+      {
+        "id": "customer-follow-up",
+        "kind": "workflow",
+        "path": "workflows/customer-follow-up.json"
+      }
+    ],
+    "dependencies": [],
+    "permissions": [],
+    "dataVersion": 1
+  },
+  "files": [
+    {
+      "path": "workflows/customer-follow-up.json",
+      "sha256": "4bfb3a127690e51484b6db07311c2c41300cb43fb09a6f6e297164cf74c8ab28",
+      "data": "ewogICJmb3JtYXQiOiAicWl5YW8ud29ya2Zsb3ciLAogICJ2ZXJzaW9uIjogMSwKICAid29ya2Zsb3ciOiB7CiAgICAibmFtZSI6ICLlrqLmiLfot5/ov5vnuqropoEiLAogICAgImRlc2NyaXB0aW9uIjogIuaMieWuouaIt+WPjemmiOOAgeW3suehruiupOS6i+mhueWSjOS4i+asoei3n+i/m+aXtumXtOaVtOeQhuayn+mAmuadkOaWmeOAgiIsCiAgICAiZmxvd01vZGUiOiAiY2hhdCIsCiAgICAiZ3JhcGgiOiB7CiAgICAgICJub2RlcyI6IFsKICAgICAgICB7CiAgICAgICAgICAiaWQiOiAic3RhcnQiLAogICAgICAgICAgInBvc2l0aW9uIjogewogICAgICAgICAgICAieCI6IDQwLAogICAgICAgICAgICAieSI6IDgwCiAgICAgICAgICB9LAogICAgICAgICAgImRhdGEiOiB7CiAgICAgICAgICAgICJ0eXBlIjogInN0YXJ0IiwKICAgICAgICAgICAgInRpdGxlIjogIuWuouaIt+ayn+mAmuiusOW9lSIsCiAgICAgICAgICAgICJ2YXJpYWJsZXMiOiBbXQogICAgICAgICAgfQogICAgICAgIH0sCiAgICAgICAgewogICAgICAgICAgImlkIjogImFuc3dlciIsCiAgICAgICAgICAicG9zaXRpb24iOiB7CiAgICAgICAgICAgICJ4IjogMzUwLAogICAgICAgICAgICAieSI6IDgwCiAgICAgICAgICB9LAogICAgICAgICAgImRhdGEiOiB7CiAgICAgICAgICAgICJ0eXBlIjogImFuc3dlciIsCiAgICAgICAgICAgICJ0aXRsZSI6ICLlrqLmiLfot5/ov5vnuqropoEiLAogICAgICAgICAgICAiYW5zd2VyIjogIiMg5a6i5oi36Lef6L+b57qq6KaBXG5cbiMjIOWuouaIt+WPjemmiFxuXG4tIFxuXG4jIyDlt7Lnoa7orqTkuovpoblcblxuLSBcblxuIyMg5LiL5qyh6Lef6L+bXG5cbi0g5pe26Ze077yaXG4tIOi0n+i0o+S6uu+8mlxuXG4jIyDljp/lp4vorrDlvZVcblxue3sjc3RhcnQudGV4dCN9fSIKICAgICAgICAgIH0KICAgICAgICB9CiAgICAgIF0sCiAgICAgICJlZGdlcyI6IFsKICAgICAgICB7CiAgICAgICAgICAic291cmNlIjogInN0YXJ0IiwKICAgICAgICAgICJzb3VyY2VIYW5kbGUiOiAic291cmNlIiwKICAgICAgICAgICJ0YXJnZXQiOiAiYW5zd2VyIgogICAgICAgIH0KICAgICAgXQogICAgfQogIH0KfQo="
+    }
+  ]
+}

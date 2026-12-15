@@ -1,0 +1,38 @@
+services:
+  postgres:
+    # 自建镜像：基于 postgres:16-bookworm，用 Go 1.27.5 重建 gosu，
+    # 消除官方镜像内嵌旧 Go 标准库的 HIGH/CRITICAL 漏洞。
+    build:
+      context: ../images
+      dockerfile: postgres-hardened.Dockerfile
+    image: deos/postgres:16-hardened
+    environment:
+      POSTGRES_USER: deos
+      POSTGRES_PASSWORD: deos
+      POSTGRES_DB: deos
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U deos -d deos']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
+  redis-data:

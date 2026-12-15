@@ -1,0 +1,295 @@
+.operations-analysis {
+  --analysis-ink: #293456;
+  --analysis-main: #4d4f92;
+  --analysis-line: #dbe0ef;
+  --analysis-risk: #8a3e19;
+  min-height: 100%;
+  background: #f7f8fd;
+  color: var(--analysis-ink);
+  font-family: 'Instrument Sans', 'Microsoft YaHei', sans-serif;
+  container-type: inline-size;
+}
+.operations-analysis h1,
+.operations-analysis h2,
+.operations-analysis h3,
+.operations-analysis p {
+  margin: 0;
+}
+.operations-analysis input,
+.operations-analysis select,
+.operations-analysis textarea {
+  min-width: 0;
+  border: 1px solid #b8bfd6;
+  border-radius: 5px;
+  padding: 7px;
+  background: #fff;
+  color: var(--analysis-ink);
+}
+.operations-analysis textarea {
+  resize: vertical;
+}
+.operations-analysis button {
+  border: 1px solid #b8bfd6;
+  border-radius: 5px;
+  background: #fff;
+  color: var(--analysis-ink);
+  padding: 7px 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.operations-analysis button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.operations-analysis :focus-visible {
+  outline: 2px solid #5c63ba;
+  outline-offset: 2px;
+}
+.operations-analysis [role='alert'] {
+  color: var(--analysis-risk);
+}
+.analysis-entry,
+.analysis-empty {
+  padding: 22px;
+}
+.analysis-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 16px 20px;
+  background: #fff;
+  border-top: 4px solid var(--analysis-main);
+  border-bottom: 1px solid var(--analysis-line);
+}
+.analysis-title > div,
+.analysis-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 11px;
+}
+.analysis-title h1 {
+  font-size: clamp(1.22rem, 4cqi, 1.7rem);
+  line-height: 1.2;
+}
+.analysis-title svg {
+  color: var(--analysis-main);
+}
+.analysis-actions button:last-child {
+  background: var(--analysis-main);
+  color: #fff;
+  border-color: var(--analysis-main);
+}
+.analysis-actions button:last-child svg {
+  color: #fff;
+}
+.analysis-source {
+  padding: 8px 20px;
+}
+.analysis-source span:last-child {
+  margin-left: auto;
+}
+.analysis-import {
+  margin: 7px 20px 12px;
+  border: 1px dashed #a7afd1;
+  padding: 10px;
+}
+.analysis-import h3 {
+  font-size: 0.95rem;
+  margin-top: 5px;
+}
+.analysis-import label,
+.analysis-config label {
+  display: grid;
+  gap: 4px;
+}
+.analysis-import textarea {
+  max-width: 670px;
+  width: 100%;
+}
+.analysis-import .csv-intake-actions {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.analysis-import input[type='file'] {
+  width: min(200px, 100%);
+}
+.analysis-grid {
+  display: grid;
+  grid-template-columns: minmax(208px, 0.64fr) minmax(0, 2fr);
+  gap: 12px;
+  padding: 8px 20px 20px;
+}
+.analysis-config {
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  gap: 10px;
+  padding: 14px;
+  background: #e9edf9;
+}
+.analysis-config h2,
+.analysis-results h2 {
+  font-size: 1.02rem;
+}
+.analysis-config fieldset {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  border: 1px solid #bac2e0;
+  margin: 0;
+  padding: 8px;
+}
+.analysis-results {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.analysis-results > section {
+  background: #fff;
+  border: 1px solid var(--analysis-line);
+  padding: 11px;
+  min-width: 0;
+}
+.analysis-results-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.analysis-results-heading p {
+  color: var(--analysis-risk);
+}
+.analysis-meter-head {
+  display: grid;
+  grid-template-columns: minmax(70px, 0.8fr) minmax(0, 2fr) 75px;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: #515e7c;
+  margin-top: 8px;
+  padding: 4px 8px;
+}
+.analysis-meter-head span:last-child {
+  text-align: right;
+}
+.analysis-meters {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 350px;
+  overflow: auto;
+}
+.analysis-meters button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(70px, 0.8fr) minmax(0, 2fr) 75px;
+  gap: 8px;
+  text-align: left;
+  border: 0;
+  border-top: 1px solid var(--analysis-line);
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  padding: 6px 5px;
+}
+.analysis-meters button[aria-pressed='true'] {
+  border-left-color: var(--analysis-main);
+  background: #eef1fc;
+}
+.analysis-meters button[data-anomaly] {
+  color: var(--analysis-risk);
+}
+.analysis-group,
+.analysis-meters strong {
+  overflow-wrap: anywhere;
+}
+.analysis-group small,
+.analysis-meters strong small {
+  display: block;
+  font-size: 0.73rem;
+}
+.analysis-meters strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.analysis-meter {
+  height: 13px;
+  position: relative;
+  background: #edf0fa;
+}
+.analysis-meter > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.analysis-meter-zero {
+  width: 1px;
+  background: #a3abc6;
+}
+.analysis-meter-value {
+  background: #6667a7;
+}
+button[data-anomaly] .analysis-meter-value {
+  background: #aa602b;
+}
+.analysis-meter-threshold {
+  width: 0;
+  border-left: 2px dashed #273353;
+}
+.analysis-sources h2 small {
+  font-weight: normal;
+  margin-left: 7px;
+}
+.analysis-table-wrap {
+  overflow: auto;
+  max-height: 290px;
+  margin-top: 6px;
+}
+.analysis-table-wrap table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+}
+.analysis-table-wrap th,
+.analysis-table-wrap td {
+  padding: 5px 7px;
+  border-bottom: 1px solid var(--analysis-line);
+}
+.analysis-table-wrap th {
+  white-space: nowrap;
+}
+.analysis-table-wrap td {
+  min-width: 72px;
+  overflow-wrap: anywhere;
+}
+@container (max-width: 625px) {
+  .analysis-grid {
+    grid-template-columns: 1fr;
+  }
+  .analysis-grid,
+  .analysis-title,
+  .analysis-source {
+    padding-inline: 11px;
+  }
+  .analysis-import {
+    margin-inline: 11px;
+  }
+  .analysis-config {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .analysis-config h2,
+  .analysis-config fieldset,
+  .analysis-config > label:last-child {
+    grid-column: 1 / -1;
+  }
+  .analysis-config fieldset {
+    grid-template-columns: 1fr 1fr;
+  }
+}

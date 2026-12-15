@@ -1,0 +1,821 @@
+.pd-app {
+  --pd-bg: #0b1114;
+  --pd-panel: #121c21;
+  --pd-panel-deep: #0d161a;
+  --pd-border: #26363d;
+  --pd-border-soft: #1c2a30;
+  --pd-ink: #e7eef0;
+  --pd-muted: #8ea2a9;
+  --pd-accent: #e6a45a;
+  --pd-accent-ink: #1d1407;
+  --pd-teal: #55b8b1;
+  --pd-danger: #e08076;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  overflow: auto;
+  color: var(--pd-ink);
+  background:
+    radial-gradient(circle at 82% -8%, #22343b 0, transparent 40%),
+    radial-gradient(circle at -10% 110%, #1a2a2d 0, transparent 34%), var(--pd-bg);
+  container: pd / inline-size;
+  font:
+    14px/1.5 'Microsoft YaHei UI',
+    'PingFang SC',
+    system-ui,
+    sans-serif;
+}
+
+.pd-app *,
+.pd-app *::before,
+.pd-app *::after {
+  box-sizing: border-box;
+}
+
+.pd-app :is(h1, h2, p) {
+  margin: 0;
+}
+
+.pd-app :is(button, input) {
+  font: inherit;
+}
+
+.pd-app button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 11px;
+  border: 1px solid var(--pd-border);
+  border-radius: 6px;
+  background: #162127;
+  color: var(--pd-ink);
+  cursor: pointer;
+}
+
+.pd-app button:hover:not(:disabled) {
+  border-color: #4b626c;
+  background: #1b282e;
+}
+
+.pd-app button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pd-app :focus-visible {
+  outline: 2px solid var(--pd-accent);
+  outline-offset: 2px;
+}
+
+.pd-header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px 18px;
+  padding: 13px clamp(12px, 2.4cqw, 24px);
+  border-bottom: 1px solid var(--pd-border);
+  background: linear-gradient(180deg, #10191e 0%, #0d161a 100%);
+}
+
+.pd-brand,
+.pd-actions,
+.pd-playback,
+.pd-lock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pd-brand > svg {
+  color: var(--pd-accent);
+  flex: none;
+}
+
+.pd-brand h1 {
+  font-size: clamp(17px, 2.2cqw, 21px);
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+
+.pd-brand p {
+  color: var(--pd-muted);
+  font-size: 12px;
+}
+
+.pd-actions {
+  justify-content: flex-end;
+}
+
+.pd-app .pd-save {
+  border-color: var(--pd-accent);
+  background: var(--pd-accent);
+  color: var(--pd-accent-ink);
+  font-weight: 650;
+}
+
+.pd-app .pd-save:hover:not(:disabled) {
+  border-color: #f2bc7d;
+  background: #f2b267;
+}
+
+.pd-layout {
+  display: grid;
+  grid-template-columns: 286px minmax(0, 1fr);
+  grid-template-areas:
+    'side stage'
+    'side timeline';
+  align-items: start;
+  gap: 14px clamp(12px, 2.2cqw, 22px);
+  padding: 14px clamp(12px, 2.4cqw, 24px) 24px;
+}
+
+.pd-side {
+  grid-area: side;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pd-panel {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--pd-border-soft);
+  border-radius: 9px;
+  background: linear-gradient(180deg, #111b20 0%, #0e171b 100%);
+}
+
+/* These wrappers only exist so compact layouts can lift the primary
+   explosion control out of the sidebar without duplicating it. On the
+   desktop layout they fold back into the panel grid. */
+.pd-primary-explode,
+.pd-camera-settings {
+  display: contents;
+}
+
+.pd-subheading {
+  display: none;
+}
+
+.pd-panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.pd-panel-heading h2,
+.pd-timeline-head h2 {
+  font-size: 14px;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+}
+
+.pd-panel-heading span,
+.pd-timeline-head p {
+  color: var(--pd-muted);
+  font-size: 11px;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+}
+
+.pd-field {
+  display: grid;
+  gap: 5px;
+  color: var(--pd-muted);
+  font-size: 12px;
+  font-weight: 620;
+}
+
+.pd-field input {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 9px;
+  border: 1px solid var(--pd-border);
+  border-radius: 6px;
+  background: #0c1519;
+  color: var(--pd-ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.pd-field input[aria-invalid='true'] {
+  border-color: var(--pd-danger);
+}
+
+.pd-model-name {
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pd-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+
+.pd-stats div {
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--pd-border-soft);
+  border-radius: 6px;
+  background: var(--pd-panel-deep);
+}
+
+.pd-stats dt {
+  color: var(--pd-muted);
+  font-size: 10px;
+}
+
+.pd-stats dd {
+  margin: 0;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.pd-model-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.pd-file {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 11px;
+  border: 1px solid var(--pd-border);
+  border-radius: 6px;
+  background: #162127;
+  cursor: pointer;
+}
+
+.pd-file:hover {
+  border-color: #4b626c;
+  background: #1b282e;
+}
+
+.pd-file:focus-within {
+  outline: 2px solid var(--pd-accent);
+  outline-offset: 2px;
+}
+
+.pd-file:has(input:disabled) {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.pd-file input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pd-hint {
+  color: var(--pd-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.pd-error,
+.pd-notice {
+  padding: 7px 9px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.pd-error {
+  border-left: 3px solid var(--pd-danger);
+  background: #2a1413;
+  color: #f0a49b;
+}
+
+.pd-notice {
+  border-left: 3px solid #4f9a7b;
+  background: #10211b;
+  color: #a9d8c4;
+}
+
+.pd-range {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr) 58px;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.pd-range > span {
+  color: var(--pd-muted);
+  font-weight: 600;
+}
+
+.pd-range input[type='range'] {
+  width: 100%;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--pd-accent);
+  cursor: pointer;
+}
+
+.pd-range input[type='range']:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.pd-range output {
+  text-align: right;
+  color: var(--pd-ink);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pd-range-wide {
+  grid-template-columns: 64px minmax(0, 1fr) 64px;
+}
+
+.pd-app .pd-reset {
+  justify-self: start;
+  margin-top: 2px;
+}
+
+.pd-lock {
+  display: grid;
+  gap: 7px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--pd-teal);
+  background: #0f1d1f;
+  color: #b5d4d2;
+  font-size: 12px;
+}
+
+.pd-stage-block {
+  grid-area: stage;
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
+}
+
+.pd-stage {
+  position: relative;
+  height: clamp(340px, 52vh, 660px);
+  min-height: 300px;
+  overflow: hidden;
+  border: 1px solid var(--pd-border);
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 20%, #1b2c32 0%, #0a1013 72%), #0a1013;
+  box-shadow: inset 0 0 70px #000000a6;
+}
+
+.pd-stage:focus-visible {
+  outline: 2px solid var(--pd-accent);
+  outline-offset: 2px;
+}
+
+.pd-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.pd-canvas:active {
+  cursor: grabbing;
+}
+
+.pd-stage-readout {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.pd-stage-readout span {
+  padding: 3px 7px;
+  border: 1px solid #26383f;
+  border-radius: 4px;
+  background: #081013cc;
+  color: #b9c9ce;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.pd-stage-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: var(--pd-muted);
+  font-size: 13px;
+}
+
+.pd-stage-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  padding: 26px;
+  text-align: center;
+  background: linear-gradient(180deg, #0b1316d9 0%, #0b1316f2 100%);
+}
+
+.pd-stage-message > svg {
+  color: var(--pd-accent);
+}
+
+.pd-stage-message h2 {
+  font-size: 17px;
+}
+
+.pd-stage-message p {
+  max-width: 46ch;
+  color: var(--pd-muted);
+  font-size: 13px;
+}
+
+.pd-stage-message button {
+  margin-top: 4px;
+}
+
+.pd-stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.pd-stage-help {
+  color: var(--pd-muted);
+  font-size: 11px;
+}
+
+.pd-app .pd-fit {
+  flex: none;
+  padding: 4px 10px;
+  border-color: #3a4e56;
+  background: #0c161a;
+  color: #d2e1e4;
+  font-size: 12px;
+}
+
+.pd-app .pd-fit:hover:not(:disabled) {
+  border-color: var(--pd-accent);
+  background: #1a2118;
+  color: #f0c27e;
+}
+
+.pd-timeline {
+  grid-area: timeline;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--pd-border-soft);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #101a1f 0%, #0d161a 100%);
+}
+
+.pd-timeline-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8px 14px;
+}
+
+.pd-timeline-head > div:first-child {
+  display: grid;
+  gap: 2px;
+}
+
+.pd-playback {
+  justify-content: flex-end;
+}
+
+.pd-app .pd-play {
+  border-color: #4c3b23;
+  background: #241b10;
+  color: #f0c27e;
+}
+
+.pd-app .pd-play:hover:not(:disabled) {
+  background: #2d2214;
+}
+
+.pd-timeline-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 20px;
+}
+
+.pd-capture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.pd-capture .pd-range {
+  flex: 1 1 280px;
+}
+
+.pd-keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pd-keys li {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #223138;
+  border-radius: 6px;
+  background: var(--pd-panel-deep);
+}
+
+.pd-keys li.is-current {
+  border-color: var(--pd-accent);
+}
+
+.pd-app .pd-key-seek {
+  flex: 1;
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-height: 0;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.pd-app .pd-key-seek:hover:not(:disabled) {
+  background: #162127;
+}
+
+.pd-key-seek strong {
+  color: var(--pd-accent);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 13px;
+}
+
+.pd-key-seek span {
+  color: var(--pd-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.pd-app .pd-key-delete {
+  width: 36px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid #223138;
+  border-radius: 0;
+  background: transparent;
+  color: var(--pd-muted);
+}
+
+.pd-app .pd-key-delete:hover:not(:disabled) {
+  color: var(--pd-danger);
+  background: #221413;
+}
+
+.pd-empty {
+  padding: 16px;
+  border: 1px dashed #2b3c43;
+  border-radius: 8px;
+  background: #0c1418;
+  color: var(--pd-muted);
+  font-size: 12px;
+}
+
+.pd-alert,
+.pd-reloaded {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 12px clamp(12px, 2.4cqw, 24px) 0;
+  padding: 9px 12px;
+  border-left: 3px solid var(--pd-danger);
+  background: #2a1413;
+  color: #f0b0a8;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.pd-alert p,
+.pd-reloaded p {
+  flex: 1 1 260px;
+}
+
+.pd-reloaded {
+  border-left-color: var(--pd-teal);
+  background: #0f1d1f;
+  color: #b5d4d2;
+}
+
+.pd-start {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 26px;
+}
+
+.pd-start > svg {
+  color: var(--pd-accent);
+}
+
+.pd-start h1 {
+  font-size: 20px;
+}
+
+.pd-start p {
+  color: var(--pd-muted);
+}
+
+@container pd (max-width: 900px) {
+  .pd-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'stage'
+      'side'
+      'timeline';
+  }
+
+  .pd-side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pd-side > .pd-panel:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .pd-stage {
+    height: clamp(320px, 46vh, 560px);
+  }
+}
+
+@container pd (max-width: 640px) {
+  .pd-layout {
+    grid-template-areas: none;
+  }
+
+  .pd-side {
+    display: contents;
+  }
+
+  .pd-stage-block,
+  .pd-timeline {
+    grid-area: auto;
+  }
+
+  .pd-stage-block {
+    order: 1;
+  }
+
+  .pd-primary-panel {
+    display: contents;
+  }
+
+  /* Lift the single explosion range directly below the stage so it stays
+     reachable with the canvas. The range is not duplicated: these wrappers
+     fold back into the sidebar panel above this breakpoint. */
+  .pd-primary-explode {
+    order: 2;
+  }
+
+  .pd-side > .pd-panel:not(.pd-primary-panel) {
+    order: 3;
+  }
+
+  .pd-camera-settings {
+    order: 4;
+  }
+
+  .pd-timeline {
+    order: 5;
+  }
+
+  .pd-primary-explode,
+  .pd-camera-settings {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    padding: 13px;
+    border: 1px solid var(--pd-border-soft);
+    border-radius: 9px;
+    background: linear-gradient(180deg, #111b20 0%, #0e171b 100%);
+  }
+
+  .pd-subheading {
+    display: block;
+    color: var(--pd-muted);
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+  }
+
+  .pd-explode-range output {
+    color: var(--pd-accent);
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .pd-side > .pd-panel:first-child {
+    grid-column: auto;
+  }
+
+  .pd-timeline-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pd-stage {
+    height: 320px;
+  }
+}
+
+@container pd (max-width: 440px) {
+  .pd-layout {
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .pd-header {
+    padding: 11px 12px;
+  }
+
+  .pd-brand h1 {
+    font-size: 18px;
+  }
+
+  .pd-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .pd-actions button {
+    width: 100%;
+  }
+
+  .pd-actions .pd-save {
+    grid-column: 1 / -1;
+  }
+
+  .pd-range,
+  .pd-range-wide {
+    grid-template-columns: 58px minmax(0, 1fr) 56px;
+    gap: 6px;
+  }
+
+  .pd-stage {
+    height: 280px;
+    min-height: 260px;
+  }
+
+  .pd-keys {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pd-stage-message {
+    padding: 18px;
+  }
+}

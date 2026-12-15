@@ -1,0 +1,18 @@
+# gitleaks 配置：保留官方默认规则，仅忽略本地工具链、依赖与构建产物。
+# 业务代码、配置、迁移、脚本与文档仍全部参与扫描；如确有测试占位密钥，
+# 请在对应行加 `gitleaks:allow` 注释，而不是扩大目录白名单。
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "本地工具链、依赖、构建与测试产物"
+paths = [
+  '''(^|/)\.tools/''',
+  '''(^|/)node_modules/''',
+  '''(^|/)dist/''',
+  '''(^|/)coverage/''',
+  '''(^|/)test-results/''',
+  '''(^|/)playwright-report/''',
+  '''(^|/)blob-report/''',
+  '''(^|/)artifacts/''',
+]

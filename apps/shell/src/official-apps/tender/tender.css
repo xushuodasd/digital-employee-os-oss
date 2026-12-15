@@ -1,0 +1,687 @@
+.tender-app {
+  --tender-ink: #2d2419;
+  --tender-muted: #6d6152;
+  --tender-faint: #978a78;
+  --tender-accent: #8a4d21;
+  --tender-accent-strong: #6f3a14;
+  --tender-border: #d8cbb8;
+  --tender-border-strong: #b9a88f;
+  --tender-canvas: #f1e9dc;
+  --tender-paper: #fbf7ef;
+  --tender-green: #2f6b4f;
+  --tender-amber: #9a5a12;
+  --tender-danger: #8f2f2f;
+  --tender-danger-bg: #fff4f0;
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  overflow: auto;
+  color: var(--tender-ink);
+  background:
+    linear-gradient(90deg, #8a4d210a 1px, transparent 1px) 0 0 / 46px 46px,
+    var(--tender-canvas);
+  container: tender / inline-size;
+  font:
+    14px/1.55 'Microsoft YaHei UI',
+    'PingFang SC',
+    system-ui,
+    sans-serif;
+}
+
+.tender-app *,
+.tender-app *::before,
+.tender-app *::after {
+  box-sizing: border-box;
+}
+
+.tender-app :is(h1, h2, h3, p, ol, ul) {
+  margin: 0;
+}
+
+.tender-app h1 {
+  font-family: 'Songti SC', 'STSong', 'SimSun', serif;
+  font-size: clamp(19px, 2.7cqw, 25px);
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+}
+
+.tender-app h2 {
+  font-family: 'Songti SC', 'STSong', 'SimSun', serif;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.tender-app h3 {
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.tender-app :is(button, input, textarea, select) {
+  min-width: 0;
+  min-height: 34px;
+  border: 1px solid var(--tender-border);
+  border-radius: 3px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.tender-app button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 11px;
+  cursor: pointer;
+}
+
+.tender-app button:hover:not(:disabled) {
+  border-color: var(--tender-accent);
+  background: #fbf1e3;
+}
+
+.tender-app button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.tender-app :is(input, textarea, select) {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.tender-app textarea {
+  resize: vertical;
+}
+
+.tender-app select {
+  appearance: auto;
+}
+
+.tender-app :focus-visible,
+.tender-file:focus-within {
+  outline: 2px solid var(--tender-accent);
+  outline-offset: 2px;
+}
+
+.tender-app [aria-invalid='true'] {
+  border-color: var(--tender-danger);
+}
+
+.tender-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding: 13px clamp(12px, 2.6cqw, 28px);
+  border-bottom: 3px double var(--tender-border-strong);
+  background: var(--tender-paper);
+}
+
+.tender-brand {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+}
+
+.tender-brand > svg {
+  flex: none;
+  color: var(--tender-accent);
+}
+
+.tender-status {
+  margin-top: 1px;
+  color: var(--tender-muted);
+  font-size: 12px;
+}
+
+.tender-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tender-jump {
+  color: var(--tender-accent);
+  font-size: 12px;
+  text-underline-offset: 3px;
+}
+
+.tender-app .tender-save {
+  border-color: var(--tender-accent);
+  background: var(--tender-accent);
+  color: #fff;
+}
+
+.tender-app .tender-save:hover:not(:disabled) {
+  background: var(--tender-accent-strong);
+  color: #fff;
+}
+
+.tender-body {
+  display: grid;
+  gap: 12px;
+  padding: clamp(12px, 2.5cqw, 26px);
+}
+
+.tender-alert,
+.tender-reloaded,
+.tender-notice {
+  padding: 9px 12px;
+  border-left: 3px solid var(--tender-danger);
+  background: var(--tender-danger-bg);
+  color: #7c2727;
+}
+
+.tender-alert p + button,
+.tender-reloaded button {
+  margin-top: 7px;
+}
+
+.tender-validation {
+  padding-inline-start: 28px;
+}
+
+.tender-reloaded {
+  border-left-color: var(--tender-green);
+  background: #f1f7f2;
+  color: var(--tender-ink);
+}
+
+.tender-notice {
+  border-left-color: var(--tender-accent);
+  background: #fbf3e6;
+  color: #6b4426;
+}
+
+.tender-error {
+  padding: 7px 9px;
+  border-left: 3px solid var(--tender-danger);
+  background: var(--tender-danger-bg);
+  color: #7c2727;
+  font-size: 12.5px;
+}
+
+.tender-boot,
+.tender-empty {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  width: min(100%, 820px);
+  margin: clamp(18px, 4cqw, 44px) auto;
+  padding: clamp(18px, 4cqw, 36px);
+  border: 1px solid var(--tender-border);
+  border-top: 4px solid var(--tender-accent);
+  background: var(--tender-paper);
+  box-shadow: 0 8px 26px #4b35200d;
+}
+
+.tender-boot > svg,
+.tender-empty > svg {
+  color: var(--tender-accent);
+}
+
+.tender-empty > p {
+  max-width: 68ch;
+  color: var(--tender-muted);
+}
+
+.tender-importer {
+  display: grid;
+  width: 100%;
+  gap: 10px;
+  padding: clamp(12px, 2.3cqw, 18px);
+  border: 1px dashed var(--tender-border-strong);
+  background: #fffdf8;
+}
+
+.tender-import-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+
+.tender-app .tender-text-button {
+  min-height: 28px;
+  padding: 2px 8px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--tender-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tender-app .tender-text-button:hover:not(:disabled) {
+  background: #fbf1e3;
+}
+
+.tender-importer label,
+.tender-app .tender-item > label,
+.tender-item-grid label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--tender-ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.tender-importer label > span,
+.tender-item label > span {
+  font-weight: 650;
+}
+
+.tender-import-hint {
+  color: var(--tender-muted);
+  font-size: 12px;
+}
+
+.tender-import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tender-app .tender-primary {
+  border-color: var(--tender-accent);
+  background: var(--tender-accent);
+  color: #fff;
+}
+
+.tender-app .tender-primary:hover:not(:disabled) {
+  background: var(--tender-accent-strong);
+  color: #fff;
+}
+
+.tender-file {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 11px;
+  border: 1px solid var(--tender-border);
+  border-radius: 3px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.tender-file:hover {
+  border-color: var(--tender-accent);
+  background: #fbf1e3;
+}
+
+.tender-file input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.tender-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+  align-items: start;
+  gap: clamp(12px, 2.2cqw, 22px);
+}
+
+.tender-materials,
+.tender-checklist {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+
+.tender-pane-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 7px 14px;
+}
+
+.tender-pane-heading p {
+  color: var(--tender-muted);
+  font-size: 12px;
+}
+
+.tender-pane-heading > button {
+  min-height: 30px;
+  font-size: 12px;
+}
+
+.tender-title-field {
+  display: grid;
+  width: min(100%, 260px);
+  gap: 3px;
+  color: var(--tender-muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.tender-title-field input {
+  min-height: 32px;
+}
+
+.tender-limit {
+  color: var(--tender-muted);
+  font-size: 12px;
+}
+
+.tender-source-list {
+  display: grid;
+  gap: 12px;
+}
+
+.tender-source {
+  min-width: 0;
+  border: 1px solid var(--tender-border);
+  background: var(--tender-paper);
+  box-shadow: 0 2px 6px #4b352008;
+}
+
+.tender-source > header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 11px;
+  border-bottom: 1px solid var(--tender-border);
+  background: #f7f0e4;
+}
+
+.tender-source > header > div {
+  min-width: 0;
+}
+
+.tender-source > header p {
+  margin-top: 2px;
+  color: var(--tender-muted);
+  font-size: 11.5px;
+}
+
+.tender-app .tender-icon-button {
+  flex: none;
+  width: 31px;
+  min-height: 31px;
+  padding: 0;
+  color: var(--tender-muted);
+}
+
+.tender-lines {
+  list-style: none;
+  padding: 4px 0;
+}
+
+.tender-line {
+  display: grid;
+  grid-template-columns: 3.2ch minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding: 4px 8px 4px 5px;
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid #eee4d5;
+}
+
+.tender-line:last-child {
+  border-bottom: 0;
+}
+
+.tender-line.is-cited {
+  background: #eef5ef;
+}
+
+.tender-line.is-focused {
+  outline: 2px solid var(--tender-accent);
+  outline-offset: -2px;
+  background: #fff5e4;
+}
+
+.tender-line-number {
+  padding-top: 2px;
+  color: var(--tender-faint);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  user-select: none;
+}
+
+.tender-line-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.tender-line-actions {
+  display: flex;
+  gap: 4px;
+  align-self: start;
+}
+
+.tender-line-actions button {
+  min-height: 25px;
+  padding: 1px 7px;
+  border-color: var(--tender-border);
+  background: #fff;
+  color: var(--tender-accent);
+  font-size: 11.5px;
+}
+
+.tender-cited {
+  align-self: start;
+  padding-top: 2px;
+  color: var(--tender-green);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.tender-checklist-empty {
+  padding: 20px 16px;
+  border: 1px dashed var(--tender-border-strong);
+  background: #fbf7ef;
+  color: var(--tender-muted);
+  text-align: center;
+}
+
+.tender-items {
+  display: grid;
+  gap: 11px;
+  list-style: none;
+  padding: 0;
+  counter-reset: tender-item;
+}
+
+.tender-item {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  padding: 11px 12px 12px;
+  border: 1px solid var(--tender-border);
+  border-left: 4px solid var(--tender-border-strong);
+  background: var(--tender-paper);
+  box-shadow: 0 2px 6px #4b352008;
+}
+
+.tender-item[data-category='qualification'] {
+  border-left-color: var(--tender-green);
+}
+
+.tender-item[data-category='scoring'] {
+  border-left-color: var(--tender-amber);
+}
+
+.tender-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.tender-item-index {
+  color: var(--tender-accent);
+  font-family: 'Songti SC', 'STSong', 'SimSun', serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.tender-inline-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  color: var(--tender-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.tender-inline-field select {
+  width: auto;
+  min-width: 86px;
+  min-height: 31px;
+  padding-block: 3px;
+}
+
+.tender-citation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 7px;
+  padding: 7px 9px;
+  border-left: 2px solid var(--tender-accent);
+  background: #f8f0e2;
+  color: #5d4b37;
+  font-size: 12.5px;
+}
+
+.tender-citation q {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  quotes: '「' '」';
+}
+
+.tender-citation a {
+  color: var(--tender-accent);
+  font-size: 11.5px;
+  white-space: nowrap;
+  text-underline-offset: 2px;
+}
+
+.tender-citation-label {
+  color: var(--tender-accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tender-item-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 8px;
+}
+
+.tender-item-grid label {
+  min-width: 0;
+}
+
+.tender-item-errors {
+  padding-inline-start: 20px;
+  color: var(--tender-danger);
+  font-size: 12px;
+}
+
+@container tender (max-width: 930px) {
+  .tender-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tender-jump {
+    display: none;
+  }
+}
+
+@container tender (max-width: 560px) {
+  .tender-toolbar {
+    align-items: start;
+  }
+
+  .tender-actions {
+    width: 100%;
+  }
+
+  .tender-actions > button {
+    flex: 1;
+  }
+
+  .tender-line {
+    grid-template-columns: 2.6ch minmax(0, 1fr);
+  }
+
+  .tender-line-actions,
+  .tender-cited {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 1px;
+  }
+
+  .tender-item-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tender-title-field {
+    width: 100%;
+  }
+
+  .tender-boot,
+  .tender-empty {
+    margin-block: 12px;
+  }
+}
+
+@container tender (max-width: 390px) {
+  .tender-body {
+    padding: 10px;
+  }
+
+  .tender-toolbar {
+    padding: 10px;
+  }
+
+  .tender-brand h1 {
+    font-size: 19px;
+  }
+
+  .tender-import-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tender-file {
+    width: 100%;
+  }
+
+  .tender-line {
+    gap: 6px;
+    padding-inline: 3px 6px;
+  }
+
+  .tender-item {
+    padding: 9px;
+  }
+}

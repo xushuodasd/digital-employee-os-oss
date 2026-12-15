@@ -1,0 +1,85 @@
+.app-artwork {
+  --art-tile: 44px;
+  --art-image: 34px;
+  --art-tile-radius: 12px;
+  --art-image-radius: 8px;
+  --art-ring: 1.5px;
+  display: grid;
+  width: var(--art-tile);
+  height: var(--art-tile);
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--art-tile-radius);
+  background: color-mix(in srgb, var(--app-art-accent, #8e8e93) 26%, #ffffff);
+  color: color-mix(in srgb, var(--app-art-accent, #8e8e93) 74%, #111111);
+  box-shadow: inset 0 0 0 var(--art-ring)
+    color-mix(in srgb, var(--app-art-accent, #8e8e93) 62%, transparent);
+}
+
+.app-artwork img {
+  width: var(--art-image);
+  height: var(--art-image);
+  object-fit: contain;
+  border-radius: var(--art-image-radius);
+}
+
+.app-artwork svg {
+  width: calc(var(--art-image) * 0.76);
+  height: calc(var(--art-image) * 0.76);
+}
+
+.app-artwork--hero {
+  --art-tile: 54px;
+  --art-image: 42px;
+  --art-tile-radius: 14px;
+  --art-image-radius: 10px;
+  --art-ring: 1.5px;
+}
+
+.app-artwork--launchpad {
+  --art-tile: 60px;
+  --art-image: 46px;
+  --art-tile-radius: 18px;
+  --art-image-radius: 10px;
+  --art-ring: 1.5px;
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.app-artwork--taskbar {
+  --art-tile: 38px;
+  --art-image: 30px;
+  --art-tile-radius: 11px;
+  --art-image-radius: 7px;
+  --art-ring: 1px;
+}
+
+.app-artwork--shortcut {
+  --art-tile: 34px;
+  --art-image: 26px;
+  --art-tile-radius: 9px;
+  --art-image-radius: 6px;
+  --art-ring: 1px;
+}
+
+.app-artwork--small {
+  --art-tile: 32px;
+  --art-image: 24px;
+  --art-tile-radius: 9px;
+  --art-image-radius: 6px;
+  --art-ring: 1px;
+}
+
+.launchpad-app:hover .app-artwork--launchpad {
+  transform: scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-artwork--launchpad {
+    transition: none;
+  }
+
+  .launchpad-app:hover .app-artwork--launchpad {
+    transform: none;
+  }
+}

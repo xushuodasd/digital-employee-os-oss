@@ -1,0 +1,373 @@
+.mc-customer-pricing {
+  container: customer-pricing / inline-size;
+  display: grid;
+  gap: 14px;
+  inline-size: 100%;
+  max-inline-size: 940px;
+  min-inline-size: 0;
+  color: var(--mc-ink, var(--text-primary));
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.mc-customer-pricing :where(h2, h3, h4, p) {
+  margin: 0;
+}
+
+.mc-customer-pricing__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+  min-inline-size: 0;
+}
+
+.mc-customer-pricing__heading h3 {
+  color: var(--mc-ink, var(--text-primary));
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.mc-customer-pricing button.portal-console-button {
+  min-block-size: var(--qiyao-target-size, 44px);
+}
+
+.mc-customer-pricing__intro {
+  color: var(--mc-muted, var(--text-secondary));
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.mc-customer-pricing__grid {
+  display: grid;
+  gap: 0;
+  min-inline-size: 0;
+}
+
+.mc-customer-pricing__columns,
+.mc-customer-pricing__row {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.85fr) repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  min-inline-size: 0;
+}
+
+.mc-customer-pricing__columns {
+  padding-block: 0 8px;
+  color: var(--mc-muted);
+  font-size: 13px;
+}
+
+.mc-customer-pricing__row {
+  align-items: start;
+  padding-block: 12px;
+  border-block-start: 1px solid var(--mc-line, var(--border-subtle));
+}
+
+.mc-customer-pricing__row:first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+.mc-customer-pricing__capability {
+  display: grid;
+  align-content: center;
+  align-self: center;
+  gap: 3px;
+  min-inline-size: 0;
+  color: var(--mc-ink, var(--text-primary));
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.mc-customer-pricing__capability strong {
+  font-weight: 600;
+}
+
+.mc-customer-pricing__capability small {
+  color: var(--mc-muted, var(--text-secondary));
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.mc-customer-pricing__details {
+  grid-column: 2 / -1;
+  align-self: end;
+  min-inline-size: 0;
+  color: var(--mc-muted, var(--text-secondary));
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.mc-customer-pricing .portal-console-field {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+  color: var(--mc-ink, var(--text-primary));
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.mc-customer-pricing .portal-console-field :is(input, select, textarea) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--qiyao-target-size, 44px);
+  padding: 7px 11px;
+  border: 1px solid var(--mc-line, var(--border-strong));
+  border-radius: var(--qiyao-radius-control, 8px);
+  background: var(--mc-surface, var(--surface-window));
+  color: var(--mc-ink, var(--text-primary));
+  font: inherit;
+  font-size: 14px;
+  transition:
+    border-color var(--qiyao-duration-control, 140ms) ease,
+    background-color var(--qiyao-duration-control, 140ms) ease;
+}
+
+.mc-customer-pricing .portal-console-field :is(input, select, textarea):disabled {
+  background: var(--mc-subtle, var(--surface-hover));
+  color: var(--mc-muted, var(--text-secondary));
+  cursor: default;
+}
+
+.mc-customer-pricing input::placeholder {
+  color: var(--mc-muted, var(--text-secondary));
+  opacity: 1;
+}
+
+.mc-customer-pricing :is(input, select, textarea, button, summary):focus-visible {
+  outline: 2px solid var(--mc-accent, var(--focus-ring));
+  outline-offset: 2px;
+}
+
+.mc-customer-pricing__price-field {
+  display: grid;
+  gap: 5px;
+  min-inline-size: 0;
+}
+
+.mc-customer-pricing__inline-label {
+  display: none;
+}
+
+.mc-customer-pricing .mc-customer-pricing__token-price,
+.mc-customer-pricing .mc-customer-pricing__amount,
+.mc-customer-pricing .mc-customer-pricing__effective,
+.mc-customer-pricing .mc-customer-pricing__price-hint {
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-customer-pricing__price-hint {
+  margin: 0;
+  color: var(--mc-muted, var(--text-secondary));
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.mc-customer-pricing button.mc-customer-pricing__advanced-link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  inline-size: fit-content;
+  min-block-size: var(--qiyao-target-size, 44px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--qiyao-radius-control, 8px);
+  background: transparent;
+  color: var(--mc-accent, var(--focus-ring));
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: start;
+  cursor: pointer;
+}
+
+.mc-customer-pricing button.mc-customer-pricing__advanced-link:hover:enabled {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.mc-customer-pricing__advanced {
+  display: grid;
+  gap: 12px;
+  min-inline-size: 0;
+}
+
+.mc-customer-pricing__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 10px 16px;
+  min-inline-size: 0;
+}
+
+.mc-customer-pricing__filter-field {
+  inline-size: min(100%, 280px);
+  min-inline-size: 0;
+}
+
+.mc-customer-pricing__schedule-field {
+  flex: 1 1 260px;
+  max-inline-size: 340px;
+  min-inline-size: 0;
+}
+
+.mc-customer-pricing__records {
+  display: grid;
+  gap: 0;
+  min-inline-size: 0;
+}
+
+.mc-customer-pricing__record {
+  display: grid;
+  grid-template-areas:
+    'capability unit amount effective remove'
+    'hint hint hint hint hint';
+  grid-template-columns:
+    minmax(140px, 0.9fr) minmax(130px, 0.8fr) minmax(0, 1fr) minmax(190px, 1.15fr)
+    auto;
+  align-items: end;
+  gap: 10px 14px;
+  min-inline-size: 0;
+  padding-block: 14px;
+  border-block-start: 1px solid var(--mc-line, var(--border-subtle));
+}
+
+.mc-customer-pricing__record:first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+
+.mc-customer-pricing__record-capability {
+  grid-area: capability;
+}
+
+.mc-customer-pricing__record-unit {
+  grid-area: unit;
+}
+
+.mc-customer-pricing__record-amount {
+  grid-area: amount;
+}
+
+.mc-customer-pricing__record-effective {
+  grid-area: effective;
+}
+
+.mc-customer-pricing__record > .mc-customer-pricing__remove {
+  grid-area: remove;
+  align-self: end;
+  justify-self: end;
+  min-block-size: var(--qiyao-target-size, 44px);
+  padding-inline: 12px;
+  white-space: nowrap;
+}
+
+.mc-customer-pricing__record > .mc-customer-pricing__price-hint {
+  grid-area: hint;
+}
+
+.mc-customer-pricing .mc-customer-pricing__remove:hover:enabled {
+  border-color: var(--mc-danger, var(--danger));
+  color: var(--mc-danger, var(--danger));
+}
+
+.mc-customer-pricing__empty {
+  margin: 0;
+  padding-block: 12px;
+  color: var(--mc-muted, var(--text-secondary));
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+@container customer-pricing (max-width: 780px) {
+  .mc-customer-pricing__records {
+    gap: 10px;
+  }
+
+  .mc-customer-pricing__record,
+  .mc-customer-pricing__record:first-child {
+    grid-template-areas:
+      'capability capability'
+      'unit amount'
+      'effective effective'
+      'hint hint'
+      'remove remove';
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 14px;
+    border: 1px solid var(--mc-line, var(--border-subtle));
+    border-radius: var(--qiyao-radius-surface, 12px);
+    background: var(--mc-surface, var(--surface-window));
+  }
+
+  .mc-customer-pricing__record > .mc-customer-pricing__remove {
+    justify-self: end;
+  }
+}
+
+@container customer-pricing (max-width: 680px) {
+  .mc-customer-pricing__columns {
+    display: none;
+  }
+
+  .mc-customer-pricing__inline-label {
+    display: inline;
+  }
+
+  .mc-customer-pricing__row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 10px;
+    padding-block: 14px;
+  }
+
+  .mc-customer-pricing__row:first-child {
+    padding-block-start: 0;
+  }
+
+  .mc-customer-pricing__capability,
+  .mc-customer-pricing__details {
+    grid-column: 1 / -1;
+  }
+}
+
+@container customer-pricing (max-width: 480px) {
+  .mc-customer-pricing__filter-field,
+  .mc-customer-pricing__schedule-field {
+    inline-size: 100%;
+    max-inline-size: none;
+  }
+
+  .mc-customer-pricing button.mc-customer-pricing__add {
+    inline-size: 100%;
+  }
+
+  .mc-customer-pricing__record,
+  .mc-customer-pricing__record:first-child {
+    grid-template-areas:
+      'capability'
+      'unit'
+      'amount'
+      'effective'
+      'hint'
+      'remove';
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mc-customer-pricing__record > .mc-customer-pricing__remove {
+    justify-self: end;
+  }
+}
+
+@container customer-pricing (max-width: 320px) {
+  .mc-customer-pricing__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

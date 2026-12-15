@@ -1,0 +1,14 @@
+{
+  "name": "@deos/tokens",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "version": "0.0.0",
+  "description": "Design tokens for Digital Employee OS",
+  "exports": {
+    "./tokens.css": "./tokens.css"
+  },
+  "files": [
+    "tokens.css",
+    "README.md"
+  ]
+}

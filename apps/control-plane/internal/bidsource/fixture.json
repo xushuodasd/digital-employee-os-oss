@@ -1,0 +1,50 @@
+[
+  {
+    "id": "fixture:ai-platform",
+    "source": "fixture",
+    "externalId": "ai-platform",
+    "noticeType": "公开招标",
+    "title": "某市政务云 AI 中台建设项目",
+    "buyer": "某市大数据局",
+    "region": "浙江·杭州",
+    "budgetYuan": 8600000,
+    "deadlineAt": "2026-12-01T09:30:00+08:00",
+    "publishedAt": "2026-11-23T09:00:00+08:00",
+    "url": "",
+    "summary": "项目包含 AI 中台、数据治理和智能问答，预算与政务云产品匹配。",
+    "content": "",
+    "rawHash": "fixture-ai-platform"
+  },
+  {
+    "id": "fixture:policy-platform",
+    "source": "fixture",
+    "externalId": "policy-platform",
+    "noticeType": "竞争性磋商",
+    "title": "省级政策计算器与惠企服务平台",
+    "buyer": "某省工信厅",
+    "region": "江苏·南京",
+    "budgetYuan": 4200000,
+    "deadlineAt": "2026-11-30T12:00:00+08:00",
+    "publishedAt": "2026-11-22T16:00:00+08:00",
+    "url": "",
+    "summary": "需要政策匹配、企业画像和申报提醒，和政策匹配应用能力重合度高。",
+    "content": "",
+    "rawHash": "fixture-policy-platform"
+  },
+  {
+    "id": "fixture:risk-monitor",
+    "source": "fixture",
+    "externalId": "risk-monitor",
+    "noticeType": "公开招标",
+    "title": "国企供应链风险监测系统",
+    "buyer": "某大型能源集团",
+    "region": "北京",
+    "budgetYuan": 3000000,
+    "deadlineAt": "2026-12-03T09:30:00+08:00",
+    "publishedAt": "2026-11-21T10:00:00+08:00",
+    "url": "",
+    "summary": "需要供应商风险、舆情监测和预警，数据采集能力可以复用。",
+    "content": "",
+    "rawHash": "fixture-risk-monitor"
+  }
+]
